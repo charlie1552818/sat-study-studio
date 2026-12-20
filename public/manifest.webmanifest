@@ -1,0 +1,42 @@
+{
+  "id": "./",
+  "name": "卫星编队容错控制全文献题库工作台 — Sat Study Studio",
+  "short_name": "卫星控制题库",
+  "description": "面向 GEO 多卫星容错最优编队控制初稿与 46 篇核心参考文献的全方位选择题、推导证明题与原文高亮截图刷题工作台。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./?view=mockbank",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#ECE4D2",
+  "theme_color": "#1B1A17",
+  "categories": ["education", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -2,14 +2,13 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>卫星编队容错控制全文献题库工作台 | Sat Study Studio</title>
     <meta
       name="description"
       content="覆盖多卫星编队容错最优控制初稿与 46 篇本地参考文献的全方位研读题库，每题附原文高亮截图与逐字引文溯源。"
     />
-    <meta name="theme-color" content="#ECE4D2" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1B1A17" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ECE4D2" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -18,12 +17,30 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png" />
-    <script type="module" crossorigin src="./assets/index-Dx6HpZA0.js"></script>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('sat-study-theme-v1');
+          var theme =
+            saved === 'light' || saved === 'dark'
+              ? saved
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute('content', theme === 'dark' ? '#141311' : '#ECE4D2');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/index-C984SBQt.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/react-vendor-CI6SGl1L.js">
     <link rel="modulepreload" crossorigin href="./assets/katex-vendor-io5NZ0Ct.js">
     <link rel="modulepreload" crossorigin href="./assets/pdfjs-vendor-CtC9ZYfK.js">
     <link rel="stylesheet" crossorigin href="./assets/katex-vendor-DxB02YXk.css">
-    <link rel="stylesheet" crossorigin href="./assets/index-C05m__7H.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-ZVwDftX6.css">
   </head>
   <body>
     <div id="root"></div>

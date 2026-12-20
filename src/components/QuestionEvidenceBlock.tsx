@@ -1,5 +1,13 @@
 import { Fragment, useState } from 'react';
-import { BookOpen, Check, Copy, Highlighter, Maximize2, Scissors } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  Copy,
+  Highlighter,
+  Maximize2,
+  Scissors,
+} from 'lucide-react';
 import { PDF_CATALOG_BY_ID } from '../data/pdfCatalog.generated';
 import type { ProvenanceAnchor } from '../types/study';
 import { EncryptedPdfRegionClip } from './EncryptedPdfRegionClip';
@@ -9,6 +17,8 @@ interface QuestionEvidenceBlockProps {
   questionId: string;
   provenance: ProvenanceAnchor[];
   onOpenProvenance: (anchor: ProvenanceAnchor, initialMode: 'clip' | 'full') => void;
+  onCopyTutorPrompt?: () => void;
+  onNextQuestion?: () => void;
 }
 
 function renderHighlightedQuote(quote: string, phrase: string) {
@@ -22,7 +32,7 @@ function renderHighlightedQuote(quote: string, phrase: string) {
   return (
     <Fragment>
       {before}
-      <mark className="quote-mark">{hit}</mark>
+      <mark className="verbatim-mark">{hit}</mark>
       {after}
     </Fragment>
   );
@@ -45,6 +55,8 @@ export function QuestionEvidenceBlock({
   questionId,
   provenance,
   onOpenProvenance,
+  onCopyTutorPrompt,
+  onNextQuestion,
 }: QuestionEvidenceBlockProps) {
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
@@ -56,11 +68,37 @@ export function QuestionEvidenceBlock({
   };
 
   return (
-    <section className="evidence-box" aria-label="原文高亮截图与逐字引文">
-      <div className="evidence-box__head">
-        <Highlighter size={14} aria-hidden="true" />
-        <span>原文高亮截图与逐字引文</span>
-        <span className="mono evidence-box__count">{provenance.length} 处原文实证</span>
+    <section className="optics-prov-box evidence-folio-box" aria-label="原文高亮截图与逐字引文">
+      <div className="optics-prov-box__head">
+        <span className="optics-prov-box__title">
+          <Highlighter size={14} aria-hidden="true" />
+          <span>原文高亮截图与逐字引文佐证</span>
+          <span className="badge badge--textbook num">{provenance.length} 处原页定位</span>
+        </span>
+        <div className="btn-group">
+          {onCopyTutorPrompt && (
+            <button
+              type="button"
+              className="btn btn--secondary btn--xs"
+              onClick={onCopyTutorPrompt}
+              title="复制题干、选项与英文原文引用的提问词"
+            >
+              <Copy size={12} aria-hidden="true" />
+              <span>复制精讲提问词</span>
+            </button>
+          )}
+          {onNextQuestion && (
+            <button
+              type="button"
+              className="folio-next-btn"
+              onClick={onNextQuestion}
+              title="跳转到下一题"
+            >
+              <span>下一题</span>
+              <ArrowRight size={13} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="evidence-list">
@@ -68,25 +106,27 @@ export function QuestionEvidenceBlock({
           const doc = PDF_CATALOG_BY_ID[anchor.docId];
           const isCopied = copiedIdx === idx;
           return (
-            <div key={`${questionId}-ev-${idx}`} className="evidence-item">
-              <div className="evidence-item__head">
-                <div className="evidence-item__meta">
-                  <span className={`role-chip role-chip--${anchor.role}`}>{anchor.role}</span>
-                  <span className="evidence-item__doc">{anchor.docTitle}</span>
-                  {anchor.section && <span className="meta-chip">{anchor.section}</span>}
-                  <span className="meta-chip mono">
+            <article key={`${questionId}-ev-${idx}`} className="role-card role-card--textbook evidence-folio-card">
+              <div className="folio-quote-head">
+                <div className="folio-quote-head__left">
+                  <span className="folio-index-pill">
+                    {anchor.role === '初稿主论文' ? '初稿主论文' : '核心参考文献'}
+                  </span>
+                  <span className="folio-page-pill num">
                     p.{anchor.page} / {anchor.totalPages}
                   </span>
+                  <span className="folio-priority-pill">{anchor.docTitle}</span>
+                  {anchor.section && <span className="folio-topic-pill">{anchor.section}</span>}
                 </div>
 
-                <div className="evidence-item__actions">
+                <div className="btn-group">
                   <button
                     type="button"
-                    className="btn btn--quiet btn--xs"
-                    onClick={() => handleCopy(idx, anchor)}
+                    className="folio-copy-btn"
+                    onClick={() => void handleCopy(idx, anchor)}
                     title="复制带页码的英文原文引用"
                   >
-                    {isCopied ? <Check size={12} /> : <Copy size={12} />}
+                    {isCopied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
                     <span>{isCopied ? '已复制引文' : '复制原文'}</span>
                   </button>
                   <button
@@ -94,7 +134,7 @@ export function QuestionEvidenceBlock({
                     className="btn btn--secondary btn--xs"
                     onClick={() => onOpenProvenance(anchor, 'clip')}
                   >
-                    <Scissors size={12} />
+                    <Scissors size={12} aria-hidden="true" />
                     <span>放大截图</span>
                   </button>
                   <button
@@ -102,7 +142,7 @@ export function QuestionEvidenceBlock({
                     className="btn btn--primary btn--xs"
                     onClick={() => onOpenProvenance(anchor, 'full')}
                   >
-                    <BookOpen size={12} />
+                    <BookOpen size={12} aria-hidden="true" />
                     <span>整页精读</span>
                   </button>
                 </div>
@@ -117,7 +157,7 @@ export function QuestionEvidenceBlock({
                       className="evidence-zoom-link"
                       onClick={() => onOpenProvenance(anchor, 'clip')}
                     >
-                      <Maximize2 size={11} />
+                      <Maximize2 size={11} aria-hidden="true" />
                       <span>点击放大</span>
                     </button>
                   </div>
@@ -144,22 +184,25 @@ export function QuestionEvidenceBlock({
                 </div>
 
                 <div className="evidence-quote-col">
-                  <div className="evidence-quote-kicker">
-                    <span className="quote-badge-char" aria-hidden="true">
-                      引
+                  <div className="folio-pair__note-head">
+                    <span className="folio-pair__note-title">
+                      <span className="margin-badge-char" aria-hidden="true">
+                        引
+                      </span>
+                      <span>论文原文逐字摘录</span>
                     </span>
-                    <span>原文逐字摘录</span>
+                    <span className="badge badge--xs num">锚点 #{idx + 1}</span>
                   </div>
-                  <blockquote className="evidence-blockquote">
+                  <blockquote className="textbook-quote-body evidence-blockquote">
                     “{renderHighlightedQuote(anchor.quote, anchor.highlightPhrase)}”
                   </blockquote>
-                  <div className="evidence-why">
-                    <span className="evidence-why__lbl">对应解析依据：</span>
+                  <div className="margin-note-general">
+                    <span className="margin-note-general__lbl">对应解析依据：</span>
                     <RichMathMarkdown content={anchor.whyRelevant} inline />
                   </div>
                 </div>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>

@@ -33,6 +33,9 @@
   font-display: swap;
 }
 
+/* =====================================================================
+ * Light Warm-Paper & Ink Palette (Matching ds-exam-studio Design System)
+ * ===================================================================== */
 :root {
   color-scheme: light;
 
@@ -56,14 +59,17 @@
   --text-20: 20px;
   --text-24: 24px;
   --text-28: 28px;
+  --text-30: 28px;
 
   --font-sans: "PingFang Web", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+  --font-serif: "PingFang Web", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
   --font-highlight: "JiangxiZhuokai", "STKaiti", "KaiTi", serif;
   --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
-  --tracking-display: -0.015em;
+  --font-display: var(--font-sans);
 
   --color-canvas: #ECE4D2;
   --color-surface: #FAF6EC;
+  --color-surface-paper: #FAF6EC;
   --color-surface-2: #E6DEC9;
   --color-surface-3: #DBD1BA;
   --color-surface-translucent: rgba(250, 246, 236, 0.96);
@@ -79,7 +85,7 @@
   --color-accent-pressed: #0E0D0B;
   --color-accent-soft: #E3DAC6;
   --color-on-accent: #FAF6EC;
-  --color-accent-ink: #FAF6EC;
+  --color-accent-contrast: #FAF6EC;
   --color-focus: #1B1A17;
 
   --color-success: #24573A;
@@ -99,38 +105,68 @@
   --color-gold-border: #DF9B43;
   --color-gold-ink: #7F4005;
 
+  --color-info: #33302A;
+  --color-info-soft: #E6DEC9;
+  --color-info-border: #BDB199;
+
+  --color-textbook-bg: #F3EBDA;
+  --color-textbook-border: #D2C09A;
+  --color-textbook-mark: #F5C056;
+  --color-textbook-mark-line: #D97706;
+  --color-textbook-mark-strong: #C25E00;
+  --color-textbook-mark-ink: #1B1A17;
+  --color-math-ink: #11100D;
   --color-math-bg: rgba(27, 26, 23, 0.045);
   --color-viewer-canvas: #E4DCC9;
   --color-scrim: rgba(27, 26, 23, 0.48);
 
   --radius-0: 0px;
+  --radius-input: 0px;
+  --radius-chip: 0px;
+  --radius-btn: 0px;
+  --radius-card: 0px;
+  --radius-modal: 0px;
+  --radius-pill: 0px;
 
   --shadow-xs: 0 1px 2px rgba(27, 26, 23, 0.06);
   --shadow-sm: 0 2px 6px rgba(27, 26, 23, 0.08);
+  --shadow-card: 2px 2px 0 var(--color-text);
   --shadow-md: 0 8px 20px rgba(27, 26, 23, 0.13);
+  --shadow-lg: 0 16px 36px rgba(27, 26, 23, 0.20);
   --frame-shadow-sm: 2px 2px 0 var(--color-text);
   --frame-shadow-md: 3px 3px 0 var(--color-text);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
   --dur-micro: 120ms;
-  --dur-short: 180ms;
 
   --container: 1320px;
-  --container-wide: 1620px;
-  --gutter: clamp(16px, 2.5vw, 28px);
+  --container-wide: 1520px;
+  --reading-max: 780px;
+  --gutter: clamp(14px, 2.2vw, 24px);
+  --banner-height: 58px;
   --topbar-height: 58px;
+  --tracking-display: -0.015em;
+
   --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 120;
   --z-sticky: 200;
-  --z-dropdown: 300;
+  --z-sticky-nav: 300;
   --z-modal: 450;
   --z-toast: 600;
 }
 
-html[data-theme="dark"] {
+/* =====================================================================
+ * Dark Charcoal-Paper Palette (Matching ds-exam-studio Design System)
+ * ===================================================================== */
+:root[data-theme="dark"] {
   color-scheme: dark;
 
   --color-canvas: #141311;
   --color-surface: #1C1A17;
+  --color-surface-paper: #1C1A17;
   --color-surface-2: #24211D;
   --color-surface-3: #2E2A24;
   --color-surface-translucent: rgba(28, 26, 23, 0.95);
@@ -146,7 +182,7 @@ html[data-theme="dark"] {
   --color-accent-pressed: #C8BFA9;
   --color-accent-soft: rgba(241, 236, 225, 0.12);
   --color-on-accent: #141311;
-  --color-accent-ink: #141311;
+  --color-accent-contrast: #141311;
   --color-focus: #F1ECE1;
 
   --color-success: #71D09D;
@@ -166,13 +202,26 @@ html[data-theme="dark"] {
   --color-gold-border: rgba(245, 158, 11, 0.52);
   --color-gold-ink: #FCD34D;
 
+  --color-info: #D8D1C3;
+  --color-info-soft: rgba(216, 209, 195, 0.11);
+  --color-info-border: rgba(216, 209, 195, 0.28);
+
+  --color-textbook-bg: #242018;
+  --color-textbook-border: #55472D;
+  --color-textbook-mark: rgba(245, 158, 11, 0.30);
+  --color-textbook-mark-line: #F59E0B;
+  --color-textbook-mark-strong: #F59E0B;
+  --color-textbook-mark-ink: #FFF7E6;
+  --color-math-ink: #FBF7EE;
   --color-math-bg: rgba(241, 236, 225, 0.075);
   --color-viewer-canvas: #191714;
   --color-scrim: rgba(8, 7, 6, 0.72);
 
   --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.34);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.44);
+  --shadow-card: 2px 2px 0 var(--color-border-strong);
   --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.58);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.72);
   --frame-shadow-sm: 2px 2px 0 var(--color-border-strong);
   --frame-shadow-md: 3px 3px 0 var(--color-border-strong);
 }

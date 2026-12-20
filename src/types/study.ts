@@ -121,6 +121,7 @@ export type SelfRating = 'mastered' | 'fuzzy' | 'missed';
 export interface AttemptRecord {
   ts: number;
   mode: 'instant' | 'exam';
+  round?: number;
   selected?: string[];
   isCorrect?: boolean;
   selfRating?: SelfRating;
@@ -131,13 +132,23 @@ export interface PaperSubmission {
   paperId: number;
   paperCode: string;
   paperTitle: string;
+  round?: number;
   ts: number;
+  totalQuestions?: number;
   objectiveCorrect: number;
   objectiveTotal: number;
   openMastered: number;
   openRated: number;
   accuracyPct: number;
   wrongQuestionIds: string[];
+}
+
+export interface ResumeQuizState {
+  paperId: number;
+  paperCode: string;
+  paperTitle: string;
+  questionIdx: number;
+  updatedAt: number;
 }
 
 export interface PracticeState {
@@ -150,6 +161,8 @@ export interface PracticeState {
   selfRatings: Record<string, SelfRating>;
   srsNextDue: Record<string, number>;
   srsStreak: Record<string, number>;
+  paperRounds: Record<number, number>;
+  resumeState: ResumeQuizState | null;
   attemptHistory: Record<string, AttemptRecord[]>;
   paperSubmissions: PaperSubmission[];
 }

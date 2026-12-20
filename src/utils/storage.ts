@@ -25,6 +25,10 @@ export function saveTheme(theme: ThemeMode): void {
     // ignore
   }
   document.documentElement.setAttribute('data-theme', theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', theme === 'dark' ? '#141311' : '#ECE4D2');
+  }
 }
 
 export function createEmptyPracticeState(): PracticeState {
@@ -38,6 +42,8 @@ export function createEmptyPracticeState(): PracticeState {
     selfRatings: {},
     srsNextDue: {},
     srsStreak: {},
+    paperRounds: {},
+    resumeState: null,
     attemptHistory: {},
     paperSubmissions: [],
   };
@@ -51,6 +57,8 @@ export function loadPracticeState(): PracticeState {
     return {
       ...createEmptyPracticeState(),
       ...parsed,
+      paperRounds: parsed.paperRounds ?? {},
+      resumeState: parsed.resumeState ?? null,
     };
   } catch {
     return createEmptyPracticeState();

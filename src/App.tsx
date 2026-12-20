@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowRight,
   BookOpenCheck,
+  Clock,
+  FileText,
   GitBranch,
   Library,
   Lock,
@@ -24,6 +27,7 @@ import { MockExamBank } from './components/MockExamBank';
 import { PasswordGate } from './components/PasswordGate';
 import { ProofMapView } from './components/ProofMapView';
 import { ProvenanceDrawer } from './components/ProvenanceDrawer';
+import { ProgressRing } from './components/UiPrimitives';
 
 function readInitialView(): AppView {
   if (typeof window === 'undefined') return 'mockbank';
@@ -42,6 +46,7 @@ export function App() {
   const [practice, setPractice] = useState<PracticeState>(() => loadPracticeState());
   const [drawerTarget, setDrawerTarget] = useState<DrawerTarget | null>(null);
   const [jumpQuestionId, setJumpQuestionId] = useState<string | null>(null);
+  const [jumpTab, setJumpTab] = useState<'srs' | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
 
@@ -133,6 +138,23 @@ export function App() {
     [switchView],
   );
 
+  const headerStats = useMemo(() => {
+    const total = dataset?.summary.totalQuestions ?? 570;
+    const doneCount = dataset
+      ? dataset.questions.filter(
+          (q) =>
+            Boolean(practice.doneKeys[q.id]) ||
+            Boolean(practice.submittedKeys[q.id]) ||
+            Boolean(practice.selfRatings[q.id]),
+        ).length
+      : Object.keys(practice.doneKeys).length;
+    const now = Date.now();
+    const srsDue = Object.values(practice.srsNextDue).filter((ts) => ts <= now).length;
+    const latestAcc =
+      practice.paperSubmissions.length > 0 ? practice.paperSubmissions[0].accuracyPct : null;
+    return { total, doneCount, srsDue, latestAcc };
+  }, [dataset, practice]);
+
   const quickResults = useMemo(() => {
     const kw = quickQuery.trim().toLowerCase();
     if (!kw || !dataset) return { qs: [], docs: [] };
@@ -184,78 +206,117 @@ export function App() {
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar__inner">
-          <div className="brand-link" onClick={() => switchView('mockbank')} role="button" tabIndex={0}>
+          <div className="brand" onClick={() => switchView('mockbank')} role="button" tabIndex={0}>
             <span className="brand-stamp" aria-hidden="true">
               SC
             </span>
             <span className="brand-copy">
-              <span className="brand-title">卫星编队容错控制全文献题库</span>
+              <span className="brand__name">卫星编队容错控制题库</span>
               <span className="brand-sub">Sat Study Studio | 47 Papers</span>
             </span>
           </div>
 
-          <nav className="topnav" aria-label="主功能导航">
+          <nav className="primary-tabs" role="tablist" aria-label="主功能导航">
             <button
               type="button"
-              className={view === 'mockbank' ? 'topnav__btn topnav__btn--active' : 'topnav__btn'}
+              role="tab"
+              aria-selected={view === 'mockbank'}
+              className="primary-tab"
               onClick={() => switchView('mockbank')}
             >
-              <BookOpenCheck size={15} />
+              <BookOpenCheck size={15} aria-hidden="true" />
               <span>全文献刷题</span>
             </button>
             <button
               type="button"
-              className={view === 'proofmap' ? 'topnav__btn topnav__btn--active' : 'topnav__btn'}
+              role="tab"
+              aria-selected={view === 'proofmap'}
+              className="primary-tab"
               onClick={() => switchView('proofmap')}
             >
-              <GitBranch size={15} />
+              <GitBranch size={15} aria-hidden="true" />
               <span>证明脉络</span>
             </button>
             <button
               type="button"
-              className={view === 'library' ? 'topnav__btn topnav__btn--active' : 'topnav__btn'}
+              role="tab"
+              aria-selected={view === 'library'}
+              className="primary-tab"
               onClick={() => switchView('library')}
             >
-              <Library size={15} />
+              <Library size={15} aria-hidden="true" />
               <span>{PDF_CATALOG.length} 篇原件直读</span>
             </button>
           </nav>
 
           <div className="topbar__actions">
+            {headerStats.srsDue > 0 && (
+              <button
+                type="button"
+                className="srs-due-pill num"
+                onClick={() => {
+                  switchView('mockbank');
+                  setJumpTab('srs');
+                }}
+                title="点击进入 SRS 今日到期复习队列"
+              >
+                <Clock size={13} aria-hidden="true" />
+                <span>待复习 {headerStats.srsDue}</span>
+              </button>
+            )}
+
             <button
               type="button"
-              className="btn btn--secondary btn--sm"
+              className="progress-widget num"
+              onClick={() => switchView('mockbank')}
+              title="当前练习总进度"
+            >
+              <ProgressRing value={headerStats.doneCount} max={headerStats.total} size={22} />
+              <span className="progress-widget__pair">
+                <strong>{headerStats.doneCount}</strong>/{headerStats.total}
+              </span>
+              {headerStats.latestAcc !== null && (
+                <>
+                  <span className="progress-widget__sep">|</span>
+                  <span className="progress-widget__acc">近 {headerStats.latestAcc}%</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="topbar-search-btn"
               onClick={() => setQuickOpen(true)}
               title="全局检索题目、定理与 47 篇原文献"
             >
-              <Search size={14} />
-              <span className="hide-mobile">全局检索</span>
-              <kbd className="kbd mono hide-mobile">Ctrl K</kbd>
+              <Search size={14} aria-hidden="true" />
+              <kbd className="kbd-hint">Ctrl K</kbd>
             </button>
 
             <button
               type="button"
-              className="icon-btn"
+              className="theme-cycle-btn"
               aria-label={theme === 'dark' ? '切换浅色纸面模式' : '切换深色炭纸模式'}
               onClick={toggleTheme}
             >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+              {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+              <span className="theme-cycle-btn__label">{theme === 'dark' ? '深色' : '浅色'}</span>
             </button>
 
             <button
               type="button"
-              className="btn btn--quiet btn--sm"
+              className="btn btn--secondary btn--sm"
               onClick={() => lockVault()}
               title="锁定加密文档库并清除内存密钥"
             >
-              <Lock size={14} />
+              <Lock size={14} aria-hidden="true" />
               <span className="hide-mobile">锁定</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="main-stage">
+      <main className="workspace">
         {dataError && (
           <div className="panel pdf-error-box" role="alert">
             <p className="pdf-error-title">{dataError}</p>
@@ -273,7 +334,11 @@ export function App() {
             onChangePractice={handleChangePractice}
             onOpenDrawer={setDrawerTarget}
             jumpQuestionId={jumpQuestionId}
-            onClearJump={() => setJumpQuestionId(null)}
+            jumpTab={jumpTab}
+            onClearJump={() => {
+              setJumpQuestionId(null);
+              setJumpTab(null);
+            }}
           />
         )}
 
@@ -289,29 +354,76 @@ export function App() {
         {view === 'library' && <LibraryView />}
       </main>
 
+      {/* Mobile Bottom Tab Navigation (< 860px) */}
+      <nav className="mobile-bottom-nav" role="tablist" aria-label="移动端主导航">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'mockbank'}
+          className="mobile-bottom-nav__btn"
+          onClick={() => switchView('mockbank')}
+        >
+          <BookOpenCheck size={17} aria-hidden="true" />
+          <span>刷题</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'proofmap'}
+          className="mobile-bottom-nav__btn"
+          onClick={() => switchView('proofmap')}
+        >
+          <GitBranch size={17} aria-hidden="true" />
+          <span>脉络</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'library'}
+          className="mobile-bottom-nav__btn"
+          onClick={() => switchView('library')}
+        >
+          <Library size={17} aria-hidden="true" />
+          <span>原件</span>
+        </button>
+      </nav>
+
       <ProvenanceDrawer target={drawerTarget} onClose={() => setDrawerTarget(null)} />
 
       {quickOpen && (
-        <div className="modal-scrim" onClick={() => setQuickOpen(false)} role="dialog" aria-modal="true">
-          <div className="panel panel--framed quick-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="quick-modal__bar">
-              <Search size={16} />
+        <div
+          className="modal-scrim"
+          onClick={() => setQuickOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="全局快捷检索"
+        >
+          <div className="palette-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="palette-modal__head">
+              <Search size={16} aria-hidden="true" />
               <input
                 autoFocus
                 type="search"
-                className="quick-modal__input"
+                className="palette-modal__input"
                 placeholder="检索题目、定理、原文句子或 47 篇论文，例如：DREM、PTOS、HJB、PETC、Zeno、Lai…"
                 value={quickQuery}
                 onChange={(e) => setQuickQuery(e.target.value)}
               />
-              <button type="button" className="icon-btn icon-btn--sm" onClick={() => setQuickOpen(false)}>
-                <X size={15} />
+              <button
+                type="button"
+                className="icon-btn icon-btn--sm"
+                aria-label="关闭检索框"
+                onClick={() => setQuickOpen(false)}
+              >
+                <X size={15} aria-hidden="true" />
               </button>
             </div>
 
-            <div className="quick-modal__body">
+            <div className="palette-modal__list">
               {!quickQuery.trim() ? (
-                <p className="quick-modal__hint">输入关键词即可直达对应题目或打开论文原件 PDF。</p>
+                <p className="quick-modal__hint">
+                  输入关键词即可直达对应题目或打开 47 篇加密论文原件 PDF。
+                </p>
               ) : (
                 <>
                   {quickResults.qs.length > 0 && (
@@ -321,15 +433,24 @@ export function App() {
                         <button
                           key={q.id}
                           type="button"
-                          className="quick-row"
+                          className="palette-item"
                           onClick={() => {
                             setQuickOpen(false);
                             handleJumpQuestion(q.id);
                           }}
                         >
-                          <span className="mono quick-row__id">{q.id}</span>
-                          <span className="quick-row__text">{q.title}</span>
-                          <span className="meta-chip">{q.type}</span>
+                          <span className="palette-item__icon">
+                            <BookOpenCheck size={15} aria-hidden="true" />
+                          </span>
+                          <span className="palette-item__body">
+                            <span className="palette-item__title">
+                              <span className="mono">{q.id}</span> {q.title}
+                            </span>
+                            <span className="palette-item__meta">
+                              {q.paperCode} | {q.type} | {q.sectionTag}
+                            </span>
+                          </span>
+                          <ArrowRight size={14} className="palette-item__go" aria-hidden="true" />
                         </button>
                       ))}
                     </div>
@@ -342,7 +463,7 @@ export function App() {
                         <button
                           key={d.id}
                           type="button"
-                          className="quick-row"
+                          className="palette-item"
                           onClick={() => {
                             setQuickOpen(false);
                             setDrawerTarget({
@@ -352,9 +473,18 @@ export function App() {
                             });
                           }}
                         >
-                          <span className="mono quick-row__id">{d.code}</span>
-                          <span className="quick-row__text">{d.shortTitle}</span>
-                          <span className="meta-chip">{d.pages}p</span>
+                          <span className="palette-item__icon">
+                            <FileText size={15} aria-hidden="true" />
+                          </span>
+                          <span className="palette-item__body">
+                            <span className="palette-item__title">
+                              <span className="mono">{d.code}</span> {d.shortTitle}
+                            </span>
+                            <span className="palette-item__meta num">
+                              {d.subGroup} | {d.pages} 页 | {d.sizeMb} MB
+                            </span>
+                          </span>
+                          <ArrowRight size={14} className="palette-item__go" aria-hidden="true" />
                         </button>
                       ))}
                     </div>
@@ -365,6 +495,10 @@ export function App() {
                   )}
                 </>
               )}
+            </div>
+
+            <div className="palette-modal__foot num">
+              按 Esc 关闭 | 刷题页支持 A-D / 1-4 作答与左右方向键切题
             </div>
           </div>
         </div>

@@ -330,6 +330,7 @@
     padding-inline: 12px;
     gap: 8px;
   }
+  .brand__mark,
   .brand-stamp {
     width: 30px;
     height: 30px;

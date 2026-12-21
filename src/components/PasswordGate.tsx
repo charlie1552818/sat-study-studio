@@ -44,14 +44,19 @@ export function PasswordGate({ theme, onToggleTheme, onUnlocked }: PasswordGateP
   return (
     <div className="gate-shell">
       <div className="gate-topbar">
-        <div className="brand-link">
-          <span className="brand-stamp" aria-hidden="true">
-            SC
+        <div className="brand">
+          <span className="brand__mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect x="2.2" y="4.5" width="4.4" height="4.4" stroke="currentColor" strokeWidth="1.8" />
+              <rect x="9.1" y="3.5" width="5.8" height="6.4" fill="currentColor" />
+              <rect x="17.4" y="4.5" width="4.4" height="4.4" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M6.6 6.7h2.5M14.9 6.7h2.5M12 9.9v2.4" stroke="currentColor" strokeWidth="1.8" />
+              <rect x="10.8" y="12.1" width="2.4" height="2.4" fill="currentColor" />
+              <path d="M8.5 16.4a4.6 4.6 0 0 0 7 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
+              <path d="M5.6 19.2a8.4 8.4 0 0 0 12.8 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
+            </svg>
           </span>
-          <span className="brand-copy">
-            <span className="brand-title">卫星编队容错控制全文献题库</span>
-            <span className="brand-sub">Sat Study Studio</span>
-          </span>
+          <span className="brand__name">卫星通信</span>
         </div>
 
         <button

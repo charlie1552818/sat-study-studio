@@ -5,6 +5,7 @@ import {
   Award,
   BookOpen,
   Bookmark,
+  Camera,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -18,6 +19,7 @@ import {
   History,
   Layers,
   List,
+  Loader2,
   Pause,
   Play,
   RotateCcw,
@@ -50,6 +52,11 @@ import {
   getSessionShuffleSalt,
   remapShuffledAnswerMarkdown,
 } from '../utils/optionShuffle';
+import {
+  buildDisplayedOptionsFallback,
+  captureAndCopyQuestionScreenshot,
+  type DisplayedOptionItem,
+} from '../utils/questionScreenshot';
 import { QuestionEvidenceBlock } from './QuestionEvidenceBlock';
 import { RichMathMarkdown } from './RichMathMarkdown';
 import {
@@ -363,6 +370,8 @@ export function MockExamBank({
   const [quizRuleMode, setQuizRuleMode] = useState<QuizRuleMode>('instant');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>('ALL');
+  const [capturingShotId, setCapturingShotId] = useState<string | null>(null);
+  const [copiedShotId, setCopiedShotId] = useState<string | null>(null);
   const [paperTrackFilter, setPaperTrackFilter] = useState<string>('ALL');
   const [paperGridOpen, setPaperGridOpen] = useState<boolean>(true);
   const [dossierExpanded, setDossierExpanded] = useState<boolean>(false);
@@ -1115,6 +1124,40 @@ export function MockExamBank({
     }
     showToast('已重置该题作答状态并重新打乱选项');
   }, [currentQ, onChangePractice, isReviewRedoTab, showToast]);
+
+  const handleCaptureQuestionShot = useCallback(
+    async (
+      q: StudyQuestion,
+      displayedOptions: DisplayedOptionItem[],
+      selectedOriginalKeys: string[],
+      selfDraft: string,
+      selfRating?: SelfRating,
+    ) => {
+      if (capturingShotId) return;
+      setCapturingShotId(q.id);
+      try {
+        const res = await captureAndCopyQuestionScreenshot({
+          question: q,
+          displayedOptions,
+          selectedOriginalKeys,
+          selfDraft,
+          selfRating,
+        });
+        setCopiedShotId(q.id);
+        window.setTimeout(() => setCopiedShotId((cur) => (cur === q.id ? null : cur)), 2000);
+        if (res.mode === 'clipboard') {
+          showToast('已复制题目、选项与我的作答截图到剪贴板，可直接粘贴');
+        } else {
+          showToast('当前环境限制写入剪贴板，已自动保存 PNG 图片文件');
+        }
+      } catch (err) {
+        showToast(err instanceof Error ? `截图失败：${err.message}` : '截图生成失败，请重试');
+      } finally {
+        setCapturingShotId(null);
+      }
+    },
+    [capturingShotId, showToast],
+  );
 
   const handleStartNewRound = useCallback(
     (deckId: number, qids: string[]) => {
@@ -2785,6 +2828,53 @@ export function MockExamBank({
                       <button
                         type="button"
                         className={
+                          copiedShotId === currentQ.id
+                            ? 'btn btn--success btn--xs'
+                            : 'btn btn--secondary btn--xs'
+                        }
+                        disabled={Boolean(capturingShotId)}
+                        title="把当前题目、选项与我的作答生成图片并写入剪贴板，不含答案解析，可直接粘贴"
+                        onClick={() => {
+                          const displayedOpts: DisplayedOptionItem[] = currentShuffled
+                            ? currentShuffled.entries.map((e) => ({
+                                displayKey: e.displayKey,
+                                originalKey: e.originalKey,
+                                text: e.item.text,
+                              }))
+                            : buildDisplayedOptionsFallback(currentQ.options);
+                          const pickedOrigKeys =
+                            isFreshRedoSlot && Boolean(practice.submittedKeys[currentQ.id])
+                              ? []
+                              : practice.selectedOptions[currentQ.id] ?? [];
+                          const draft = practice.selfDrafts[currentQ.id] ?? '';
+                          const rating = isFreshRedoSlot ? undefined : practice.selfRatings[currentQ.id];
+                          void handleCaptureQuestionShot(
+                            currentQ,
+                            displayedOpts,
+                            pickedOrigKeys,
+                            draft,
+                            rating,
+                          );
+                        }}
+                      >
+                        {capturingShotId === currentQ.id ? (
+                          <Loader2 size={13} className="spin" aria-hidden="true" />
+                        ) : copiedShotId === currentQ.id ? (
+                          <Check size={13} aria-hidden="true" />
+                        ) : (
+                          <Camera size={13} aria-hidden="true" />
+                        )}
+                        <span>
+                          {capturingShotId === currentQ.id
+                            ? '正在截图…'
+                            : copiedShotId === currentQ.id
+                              ? '已复制图片'
+                              : '截图复制'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={
                           practice.bookmarkedKeys[currentQ.id]
                             ? 'icon-btn icon-btn--active'
                             : 'icon-btn'
@@ -3476,6 +3566,40 @@ export function MockExamBank({
                         <span className="badge">{q.proofNode}</span>
                       </div>
                       <div className="btn-group">
+                        <button
+                          type="button"
+                          className={
+                            copiedShotId === q.id
+                              ? 'btn btn--success btn--xs'
+                              : 'btn btn--secondary btn--xs'
+                          }
+                          disabled={Boolean(capturingShotId)}
+                          title="把该题题干、选项与我的作答截图复制到剪贴板，不含解析"
+                          onClick={() =>
+                            void handleCaptureQuestionShot(
+                              q,
+                              buildDisplayedOptionsFallback(q.options),
+                              practice.selectedOptions[q.id] ?? [],
+                              practice.selfDrafts[q.id] ?? '',
+                              practice.selfRatings[q.id],
+                            )
+                          }
+                        >
+                          {capturingShotId === q.id ? (
+                            <Loader2 size={12} className="spin" aria-hidden="true" />
+                          ) : copiedShotId === q.id ? (
+                            <Check size={12} aria-hidden="true" />
+                          ) : (
+                            <Camera size={12} aria-hidden="true" />
+                          )}
+                          <span>
+                            {capturingShotId === q.id
+                              ? '截图中…'
+                              : copiedShotId === q.id
+                                ? '已复制图片'
+                                : '截图复制'}
+                          </span>
+                        </button>
                         <button
                           type="button"
                           className="btn btn--secondary btn--xs"

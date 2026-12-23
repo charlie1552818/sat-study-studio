@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'sat-study-shell-v5';
+const SHELL_CACHE = 'sat-study-shell-v6';
 const SHELL_URLS = ['./', './index.html', './manifest.webmanifest', './favicon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -17,7 +17,11 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('sat-study-shell-') && k !== SHELL_CACHE)
+            .filter(
+              (k) =>
+                (k.startsWith('sat-study-shell-') && k !== SHELL_CACHE) ||
+                k === 'sat-study-enc-v1',
+            )
             .map((k) => caches.delete(k)),
         ),
       )

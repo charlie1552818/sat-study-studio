@@ -35,10 +35,10 @@ export function ProofMapView({
       <section className="panel proofmap-hero">
         <div className="proofmap-hero__head">
           <GitBranch size={18} />
-          <h1>47 篇论文定理脉络与证明拆解导览</h1>
+          <h1>{dataset.summary.totalPapers} 个模块与论文定理脉络导览</h1>
         </div>
         <p className="proofmap-hero__desc">
-          按 6 条研究专题脉络梳理初稿主论文与 46 篇本地参考文献的核心假设、引理、命题、定理与证明步骤。点击任意题号直接跳转至对应题目，点击页码按钮打开原 PDF 对应页面。
+          按 {dataset.proofChains.length} 条研究脉络梳理新版主论文、全套 5 张图、33 个 MATLAB 与 R 脚本以及 49 篇本地参考文献的核心假设、引理、命题、定理、代码实现与证明步骤。点击任意题号直接跳转至对应题目，点击页码按钮打开原 PDF 对应页面。
         </p>
         <div className="chip-row" style={{ marginTop: '12px' }}>
           <button

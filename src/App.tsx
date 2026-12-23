@@ -47,6 +47,7 @@ export function App() {
   const [drawerTarget, setDrawerTarget] = useState<DrawerTarget | null>(null);
   const [jumpQuestionId, setJumpQuestionId] = useState<string | null>(null);
   const [jumpTab, setJumpTab] = useState<'srs' | null>(null);
+  const [openCodeFile, setOpenCodeFile] = useState<string | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
 
@@ -134,6 +135,14 @@ export function App() {
     (qid: string) => {
       switchView('mockbank');
       setJumpQuestionId(qid);
+    },
+    [switchView],
+  );
+
+  const handleOpenCodeFile = useCallback(
+    (filePath: string) => {
+      setOpenCodeFile(filePath);
+      switchView('library');
     },
     [switchView],
   );
@@ -250,7 +259,7 @@ export function App() {
               onClick={() => switchView('library')}
             >
               <Library size={15} aria-hidden="true" />
-              <span>{PDF_CATALOG.length} 篇原件直读</span>
+              <span>原件与代码库</span>
             </button>
           </nav>
 
@@ -292,7 +301,7 @@ export function App() {
               type="button"
               className="topbar-search-btn"
               onClick={() => setQuickOpen(true)}
-              title="全局检索题目、定理与 47 篇原文献"
+              title="全局检索题目、图表、代码与原文献"
             >
               <Search size={14} aria-hidden="true" />
               <kbd className="kbd-hint">Ctrl K</kbd>
@@ -329,7 +338,7 @@ export function App() {
         )}
 
         {!dataset && !dataError && (
-          <div className="panel empty-state">正在加载 47 篇论文全覆盖题库与高亮定位索引…</div>
+          <div className="panel empty-state">正在加载新版主论文、全图表、代码与参考文献题库…</div>
         )}
 
         {dataset && view === 'mockbank' && (
@@ -338,6 +347,7 @@ export function App() {
             practice={practice}
             onChangePractice={handleChangePractice}
             onOpenDrawer={setDrawerTarget}
+            onOpenCodeFile={handleOpenCodeFile}
             jumpQuestionId={jumpQuestionId}
             jumpTab={jumpTab}
             onClearJump={() => {
@@ -356,7 +366,12 @@ export function App() {
           />
         )}
 
-        {view === 'library' && <LibraryView />}
+        {view === 'library' && (
+          <LibraryView
+            initialCodeFile={openCodeFile}
+            onClearInitialCodeFile={() => setOpenCodeFile(null)}
+          />
+        )}
       </main>
 
       {/* Mobile Bottom Tab Navigation (< 860px) */}
@@ -410,7 +425,7 @@ export function App() {
                 autoFocus
                 type="search"
                 className="palette-modal__input"
-                placeholder="检索题目、定理、原文句子或 47 篇论文，例如：DREM、PTOS、HJB、PETC、Zeno、Lai…"
+                placeholder="检索题目、定理、图表、代码文件名或原文献，例如：brake.m、Theorem 1、Fig. 3、DREM、HJB…"
                 value={quickQuery}
                 onChange={(e) => setQuickQuery(e.target.value)}
               />
@@ -427,7 +442,7 @@ export function App() {
             <div className="palette-modal__list">
               {!quickQuery.trim() ? (
                 <p className="quick-modal__hint">
-                  输入关键词即可直达对应题目或打开 47 篇加密论文原件 PDF。
+                  输入关键词即可直达对应题目、图表精解、代码填空或打开全套加密 PDF 原件。
                 </p>
               ) : (
                 <>

@@ -16,13 +16,133 @@ export const PDF_CATALOG: PdfCatalogDoc[] = [
     "id": "p00",
     "code": "P00",
     "group": "manuscript",
-    "subGroup": "初稿主论文",
-    "shortTitle": "基于耦合非二次强化学习与模型基周期事件触发通信的推力预算多星系统容错编队控制",
-    "title": "Thrust-Budgeted Fault-Tolerant Formation Control of Multi-Satellite Systems via Coupled Non-Quadratic Reinforcement Learning and Model-Based Periodic Event-Triggered Communication",
-    "authorOrMeta": "First Author, Guanyu Lai | IEEE Transactions on Aerospace and Electronic Systems (Manuscript) 2026",
-    "pages": 18,
-    "sizeMb": 1.15,
+    "subGroup": "新版主论文",
+    "shortTitle": "推力受限多卫星系统容错最优编队控制：基于星间链路共享推力权限",
+    "title": "Thrust-Limited Fault-Tolerant Optimal Multi-Satellite Control: Sharing Thrust Authority over Inter-Satellite Links",
+    "authorOrMeta": "First Author, Guanyu Lai (Guangdong University of Technology) | IEEE TAES Manuscript (Rewritten) 2026",
+    "pages": 15,
+    "sizeMb": 0.59,
     "pdfUrl": "./docs-enc/papers/P00.pdf.enc"
+  },
+  {
+    "id": "p00z",
+    "code": "P00Z",
+    "group": "manuscript",
+    "subGroup": "新版主论文",
+    "shortTitle": "推力受限多卫星系统容错最优编队控制中文完整版",
+    "title": "推力受限多卫星系统容错最优编队控制：基于星间链路共享推力权限（中文完整版）",
+    "authorOrMeta": "First Author, Guanyu Lai | 中文完整报告 2026",
+    "pages": 14,
+    "sizeMb": 0.74,
+    "pdfUrl": "./docs-enc/papers/P00Z.pdf.enc"
+  },
+  {
+    "id": "p00a",
+    "code": "P00A",
+    "group": "manuscript",
+    "subGroup": "新版主论文",
+    "shortTitle": "新版英文主论文分册 A (Sections 1-3)",
+    "title": "Thrust-Limited Fault-Tolerant Optimal Multi-Satellite Control (Part A: Sections 1-3)",
+    "authorOrMeta": "First Author, Guanyu Lai | Part A 2026",
+    "pages": 9,
+    "sizeMb": 0.15,
+    "pdfUrl": "./docs-enc/papers/P00A.pdf.enc"
+  },
+  {
+    "id": "p00b",
+    "code": "P00B",
+    "group": "manuscript",
+    "subGroup": "新版主论文",
+    "shortTitle": "新版英文主论文分册 B (Sections 4-6)",
+    "title": "Thrust-Limited Fault-Tolerant Optimal Multi-Satellite Control (Part B: Sections 4-6 & Refs)",
+    "authorOrMeta": "First Author, Guanyu Lai | Part B 2026",
+    "pages": 7,
+    "sizeMb": 0.5,
+    "pdfUrl": "./docs-enc/papers/P00B.pdf.enc"
+  },
+  {
+    "id": "p00za",
+    "code": "P00ZA",
+    "group": "manuscript",
+    "subGroup": "新版主论文",
+    "shortTitle": "新版中文报告分册 A (第 1-3 节)",
+    "title": "推力受限多卫星系统容错最优编队控制（分册 A：第 1-3 节）",
+    "authorOrMeta": "First Author, Guanyu Lai | 中文分册 A 2026",
+    "pages": 9,
+    "sizeMb": 0.26,
+    "pdfUrl": "./docs-enc/papers/P00ZA.pdf.enc"
+  },
+  {
+    "id": "p00zb",
+    "code": "P00ZB",
+    "group": "manuscript",
+    "subGroup": "新版主论文",
+    "shortTitle": "新版中文报告分册 B (第 4-6 节)",
+    "title": "推力受限多卫星系统容错最优编队控制（分册 B：第 4-6 节与参考文献）",
+    "authorOrMeta": "First Author, Guanyu Lai | 中文分册 B 2026",
+    "pages": 6,
+    "sizeMb": 0.61,
+    "pdfUrl": "./docs-enc/papers/P00ZB.pdf.enc"
+  },
+  {
+    "id": "fig1",
+    "code": "FIG1",
+    "group": "manuscript",
+    "subGroup": "新版论文矢量图册",
+    "shortTitle": "Fig. 1 公共时钟编队几何与单星闭环架构",
+    "title": "Figure 1: Slot rotation on common vs separate clocks and single-satellite control loop",
+    "authorOrMeta": "CODE/R/fig1_architecture.R | 矢量 PDF",
+    "pages": 1,
+    "sizeMb": 0.04,
+    "pdfUrl": "./docs-enc/papers/FIG1.pdf.enc"
+  },
+  {
+    "id": "fig2",
+    "code": "FIG2",
+    "group": "manuscript",
+    "subGroup": "新版论文矢量图册",
+    "shortTitle": "Fig. 2 Theorem 1 与 Theorem 2 闭环验证",
+    "title": "Figure 2: Arrival time vs guaranteed rho, formation error vs cruise speed, late-cruise fault phase plane",
+    "authorOrMeta": "CODE/R/fig2_theory.R | 矢量 PDF",
+    "pages": 1,
+    "sizeMb": 0.05,
+    "pdfUrl": "./docs-enc/papers/FIG2.pdf.enc"
+  },
+  {
+    "id": "fig3",
+    "code": "FIG3",
+    "group": "manuscript",
+    "subGroup": "新版论文矢量图册",
+    "shortTitle": "Fig. 3 四星相继 82.5-85% 失效与包络监控",
+    "title": "Figure 3: Four sequential 82.5-85% losses with stuck valves, slot speeds, commands, and Lyapunov envelope",
+    "authorOrMeta": "CODE/R/fig3_faults.R | 矢量 PDF",
+    "pages": 1,
+    "sizeMb": 0.14,
+    "pdfUrl": "./docs-enc/papers/FIG3.pdf.enc"
+  },
+  {
+    "id": "fig4",
+    "code": "FIG4",
+    "group": "manuscript",
+    "subGroup": "新版论文矢量图册",
+    "shortTitle": "Fig. 4 单评论家时间缩放塌缩与重学对比",
+    "title": "Figure 4: Manifold error decay, rho*t collapse onto exact HJB optimum, and relearning policy spike",
+    "authorOrMeta": "CODE/R/fig4_critic.R | 矢量 PDF",
+    "pages": 1,
+    "sizeMb": 0.04,
+    "pdfUrl": "./docs-enc/papers/FIG4.pdf.enc"
+  },
+  {
+    "id": "fig5",
+    "code": "FIG5",
+    "group": "manuscript",
+    "subGroup": "新版论文矢量图册",
+    "shortTitle": "Fig. 5 七种控制器 200 例配对蒙特卡洛",
+    "title": "Figure 5: Paired 200-case Monte Carlo comparison across seven controllers (error, overshoot, arrival, packets)",
+    "authorOrMeta": "CODE/R/fig5_montecarlo.R | 矢量 PDF",
+    "pages": 1,
+    "sizeMb": 0.19,
+    "pdfUrl": "./docs-enc/papers/FIG5.pdf.enc"
   },
   {
     "id": "p01",
@@ -429,7 +549,7 @@ export const PDF_CATALOG: PdfCatalogDoc[] = [
     "title": "Unknown System Dynamics Estimator for Motion Control of Nonlinear Robotic Systems",
     "authorOrMeta": "Jing Na, Baorui Jing, Yingbo Huang, Guanbin Gao, and Chao Zhang | IEEE Transactions on Industrial Electronics, Vol. 67, No. 5, pp. 3850-3859 2020",
     "pages": 10,
-    "sizeMb": 2.29,
+    "sizeMb": 2.3,
     "pdfUrl": "./docs-enc/papers/P34.pdf.enc"
   },
   {
@@ -453,7 +573,7 @@ export const PDF_CATALOG: PdfCatalogDoc[] = [
     "title": "Dynamic Triggering Mechanisms for Event-Triggered Control",
     "authorOrMeta": "Antoine Girard | IEEE Transactions on Automatic Control 2015",
     "pages": 6,
-    "sizeMb": 0.47,
+    "sizeMb": 0.48,
     "pdfUrl": "./docs-enc/papers/P36.pdf.enc"
   },
   {
@@ -501,7 +621,7 @@ export const PDF_CATALOG: PdfCatalogDoc[] = [
     "title": "Optimized Backstepping for Tracking Control of Strict-Feedback Systems",
     "authorOrMeta": "Guoxing Wen, Shuzhi Sam Ge, and Fangwen Tu | IEEE Transactions on Neural Networks and Learning Systems 2018",
     "pages": 13,
-    "sizeMb": 1.58,
+    "sizeMb": 1.59,
     "pdfUrl": "./docs-enc/papers/P40.pdf.enc"
   },
   {
@@ -525,7 +645,7 @@ export const PDF_CATALOG: PdfCatalogDoc[] = [
     "title": "Safe Reinforcement Learning: Optimal Formation Control With Collision Avoidance of Multiple Satellite Systems",
     "authorOrMeta": "Hui Yu, Liqian Dou, Xiuyun Zhang, Jinna Li, and Qun Zong | IEEE Transactions on Cybernetics 2025",
     "pages": 13,
-    "sizeMb": 1.21,
+    "sizeMb": 1.22,
     "pdfUrl": "./docs-enc/papers/P42.pdf.enc"
   },
   {
@@ -575,6 +695,42 @@ export const PDF_CATALOG: PdfCatalogDoc[] = [
     "pages": 19,
     "sizeMb": 2.58,
     "pdfUrl": "./docs-enc/papers/P46.pdf.enc"
+  },
+  {
+    "id": "p47",
+    "code": "P47",
+    "group": "refs",
+    "subGroup": "估计器与事件触发理论根基",
+    "shortTitle": "基于可达性分析的时间最优路径参数化新方法",
+    "title": "A New Approach to Time-Optimal Path Parameterization based on Reachability Analysis",
+    "authorOrMeta": "Hung Pham, Quang-Cuong Pham | IEEE Transactions on Robotics 2018",
+    "pages": 15,
+    "sizeMb": 0.66,
+    "pdfUrl": "./docs-enc/papers/P47.pdf.enc"
+  },
+  {
+    "id": "p48",
+    "code": "P48",
+    "group": "refs",
+    "subGroup": "航天器编队与轨道控制",
+    "shortTitle": "面向分布式空间系统的被动安全鲁棒多智能体最优控制",
+    "title": "Passively-Safe and Robust Multi-Agent Optimal Control with Application to Distributed Space Systems",
+    "authorOrMeta": "Tommaso Guffanti, Simone D'Amico | Journal of Guidance, Control, and Dynamics 2023",
+    "pages": 30,
+    "sizeMb": 12.16,
+    "pdfUrl": "./docs-enc/papers/P48.pdf.enc"
+  },
+  {
+    "id": "p49",
+    "code": "P49",
+    "group": "refs",
+    "subGroup": "估计器与事件触发理论根基",
+    "shortTitle": "有向图时变网络下基于事件触发通信的多无人机协同路径跟踪",
+    "title": "Coordinated Path Following of UAVs using Event-Triggered Communication over Time-Varying Networks with Digraph Topologies",
+    "authorOrMeta": "Hyungsoo Kang, Isaac Kaminer, Venanzio Cichella, Naira Hovakimyan | arXiv preprint arXiv:2307.06961 2023",
+    "pages": 8,
+    "sizeMb": 0.59,
+    "pdfUrl": "./docs-enc/papers/P49.pdf.enc"
   }
 ];
 

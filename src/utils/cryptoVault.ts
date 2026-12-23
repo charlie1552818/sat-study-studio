@@ -1,7 +1,7 @@
 const MAGIC = [0x52, 0x53, 0x45, 0x31]; // "RSE1"
 const HEADER_LEN = 36;
 const AUTH_CHECK_URL = './docs-enc/auth-check.enc';
-const ENC_CACHE_NAME = 'sat-study-enc-v1';
+const ENC_CACHE_NAME = 'sat-study-enc-v2';
 const SESSION_KEY_STORAGE = 'sat-study-vault-session-v1';
 const LOCAL_KEY_STORAGE = 'sat-study-vault-local-v1';
 const STALL_TIMEOUT_MS = 25000;
@@ -362,6 +362,13 @@ export async function fetchAndDecryptPdf(
   const plainBytes = await decryptVaultBytes(encBytes);
   onProgress?.({ phase: 'parsing', loaded: plainBytes.byteLength, total: plainBytes.byteLength });
   return plainBytes;
+}
+
+export async function fetchAndDecryptJson<T>(encUrl: string): Promise<T> {
+  const encBytes = await fetchEncryptedBytesSingleStream(encUrl);
+  const plainBytes = await decryptVaultBytes(encBytes);
+  const text = new TextDecoder().decode(plainBytes);
+  return JSON.parse(text) as T;
 }
 
 export async function clearEncryptedCacheForUrl(encUrl: string): Promise<void> {

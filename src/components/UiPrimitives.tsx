@@ -126,7 +126,7 @@ export function UsageTipPopover({
             </div>
           )}
           <div className="tip-popover__meta num">
-            <span>47 篇论文题库 | 570 题 | 1,110 处原文高亮截图</span>
+            <span>新版主论文、全图表精解、33 份仿真与 R 代码及 49 篇参考文献</span>
           </div>
         </div>
       )}

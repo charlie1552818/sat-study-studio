@@ -47,6 +47,7 @@ import type {
   StudyQuestion,
 } from '../types/study';
 import { computeNextSrsDue } from '../utils/storage';
+import { gradeCodeBlankExercise } from '../utils/codeBlankGrader';
 import {
   buildShuffledOptions,
   getSessionShuffleSalt,
@@ -55,9 +56,12 @@ import {
 import {
   buildDisplayedOptionsFallback,
   captureAndCopyQuestionScreenshot,
+  grabRenderedFigureDataUrl,
   type DisplayedOptionItem,
 } from '../utils/questionScreenshot';
+import { CodeBlankCard } from './CodeBlankCard';
 import { QuestionEvidenceBlock } from './QuestionEvidenceBlock';
+import { QuestionFigureCard } from './QuestionFigureCard';
 import { RichMathMarkdown } from './RichMathMarkdown';
 import {
   EmptyState,
@@ -69,7 +73,17 @@ import {
   UsageTipPopover,
 } from './UiPrimitives';
 
-type BankTab = 'paper' | 'primary' | 'proofs' | 'custom' | 'srs' | 'wrong' | 'bookmark' | 'browse';
+type BankTab =
+  | 'paper'
+  | 'primary'
+  | 'figures'
+  | 'code'
+  | 'proofs'
+  | 'custom'
+  | 'srs'
+  | 'wrong'
+  | 'bookmark'
+  | 'browse';
 type QuizRuleMode = 'instant' | 'exam';
 type TypeFilter = 'ALL' | QuestionType;
 type SectionFilter = 'ALL' | SectionTag;
@@ -80,10 +94,12 @@ const ALL_SECTIONS: SectionTag[] = [
   '核心方法与算法',
   '定理与严格证明',
   '仿真与对比实验',
+  '图表曲线精解',
+  '仿真与绘图代码',
   '结论局限与延伸',
 ];
 
-const ALL_TYPES: QuestionType[] = ['单选题', '多选题', '推导证明题', '综合解答题'];
+const ALL_TYPES: QuestionType[] = ['单选题', '多选题', '代码填空题', '推导证明题', '综合解答题'];
 
 const RATING_LABELS: Record<SelfRating, string> = {
   mastered: '已掌握',
@@ -99,6 +115,7 @@ interface MockExamBankProps {
   practice: PracticeState;
   onChangePractice: (updater: (prev: PracticeState) => PracticeState) => void;
   onOpenDrawer: (target: DrawerTarget) => void;
+  onOpenCodeFile?: (filePath: string) => void;
   jumpQuestionId?: string | null;
   jumpTab?: BankTab | null;
   onClearJump?: () => void;
@@ -109,11 +126,24 @@ function isExactMatch(selected: string[], answerKeys: string[]): boolean {
   return [...selected].sort().join('') === [...answerKeys].sort().join('');
 }
 
+function isCodeBlankQuestion(q: StudyQuestion): boolean {
+  return q.type === '代码填空题' && Boolean(q.codeBlank);
+}
+
+function isObjectiveGradable(q: StudyQuestion): boolean {
+  return q.options.length > 0 || isCodeBlankQuestion(q);
+}
+
 function getGradeResult(q: StudyQuestion, practice: PracticeState): 'ungraded' | 'correct' | 'wrong' {
+  const submitted = Boolean(practice.submittedKeys[q.id]);
+  if (!submitted) return 'ungraded';
+  if (isCodeBlankQuestion(q) && q.codeBlank) {
+    const res = gradeCodeBlankExercise(q.codeBlank, practice.blankAnswers[q.id]);
+    return res.allCorrect ? 'correct' : 'wrong';
+  }
   if (q.options.length === 0 || q.answerKeys.length === 0) return 'ungraded';
   const sel = practice.selectedOptions[q.id] ?? [];
-  const submitted = Boolean(practice.submittedKeys[q.id]);
-  if (sel.length === 0 || !submitted) return 'ungraded';
+  if (sel.length === 0) return 'ungraded';
   return isExactMatch(sel, q.answerKeys) ? 'correct' : 'wrong';
 }
 
@@ -127,7 +157,7 @@ function isCurrentlyWrong(q: StudyQuestion, practice: PracticeState): boolean {
 }
 
 function isQuestionDone(q: StudyQuestion, practice: PracticeState): boolean {
-  if (q.options.length > 0) {
+  if (isObjectiveGradable(q)) {
     return Boolean(practice.submittedKeys[q.id]);
   }
   return Boolean(
@@ -361,6 +391,7 @@ export function MockExamBank({
   practice,
   onChangePractice,
   onOpenDrawer,
+  onOpenCodeFile,
   jumpQuestionId,
   jumpTab,
   onClearJump,
@@ -508,6 +539,23 @@ export function MockExamBank({
         : [],
     [primaryPaper, qById],
   );
+  const figureQuestions = useMemo(
+    () =>
+      dataset.questions.filter(
+        (q) => Boolean(q.figureMedia) || q.sectionTag === '图表曲线精解',
+      ),
+    [dataset.questions],
+  );
+  const codeQuestions = useMemo(
+    () =>
+      dataset.questions.filter(
+        (q) =>
+          q.type === '代码填空题' ||
+          Boolean(q.codeProvenance) ||
+          q.sectionTag === '仿真与绘图代码',
+      ),
+    [dataset.questions],
+  );
   const proofQuestions = useMemo(
     () => dataset.questions.filter((q) => q.type === '推导证明题'),
     [dataset.questions],
@@ -577,6 +625,8 @@ export function MockExamBank({
         .filter((x): x is StudyQuestion => Boolean(x));
     }
     if (bankTab === 'primary') return primaryQuestions;
+    if (bankTab === 'figures') return figureQuestions;
+    if (bankTab === 'code') return codeQuestions;
     if (bankTab === 'proofs') return proofQuestions;
     if (bankTab === 'custom') {
       return customSessionIds
@@ -612,6 +662,8 @@ export function MockExamBank({
     activePaper,
     qById,
     primaryQuestions,
+    figureQuestions,
+    codeQuestions,
     proofQuestions,
     customSessionIds,
     wrongQuestions,
@@ -625,6 +677,7 @@ export function MockExamBank({
       ALL: 0,
       单选题: 0,
       多选题: 0,
+      代码填空题: 0,
       推导证明题: 0,
       综合解答题: 0,
     };
@@ -644,6 +697,8 @@ export function MockExamBank({
       核心方法与算法: 0,
       定理与严格证明: 0,
       仿真与对比实验: 0,
+      图表曲线精解: 0,
+      仿真与绘图代码: 0,
       结论局限与延伸: 0,
     };
     for (const q of baseDeckQuestions) {
@@ -674,8 +729,14 @@ export function MockExamBank({
       return {
         deckId: 9001,
         code: 'P00',
-        title: `初稿主论文 ${primaryPaper.titleZh}`,
+        title: `新版主论文 ${primaryPaper.titleZh}`,
       };
+    }
+    if (bankTab === 'figures') {
+      return { deckId: 9006, code: 'FIG', title: '新版论文全图表精解 (Fig. 1–Fig. 5)' };
+    }
+    if (bankTab === 'code') {
+      return { deckId: 9007, code: 'CODE', title: 'MATLAB 仿真与 R 绘图代码填空与选择' };
     }
     if (bankTab === 'proofs') {
       return { deckId: 9002, code: 'PRF', title: '全库定理与推导证明专练' };
@@ -766,7 +827,7 @@ export function MockExamBank({
   // Global & deck dashboard statistics
   const dashboardStats = useMemo(() => {
     const totalAttemptedUnique = dataset.questions.filter((q) => isQuestionDone(q, practice)).length;
-    const gradableCount = dataset.questions.filter((q) => q.options.length > 0).length;
+    const gradableCount = dataset.questions.filter((q) => isObjectiveGradable(q)).length;
     const subs = practice.paperSubmissions;
     const totalRounds = subs.length;
     const latestAcc = subs.length > 0 ? subs[0].accuracyPct : null;
@@ -788,13 +849,19 @@ export function MockExamBank({
 
     for (const q of activeQuestions) {
       const freshRedo = isReviewRedoTab && !tabRedoAnswered[q.id];
-      if (q.options.length > 0) {
+      if (isObjectiveGradable(q)) {
         deckObjTotal += 1;
         if (freshRedo) continue;
         const g = getGradeResult(q, practice);
         if (g === 'correct') deckObjCorrect += 1;
         else if (g === 'wrong') deckObjWrong += 1;
-        else if ((practice.selectedOptions[q.id] ?? []).length > 0) deckObjPending += 1;
+        else if (
+          (practice.selectedOptions[q.id] ?? []).length > 0 ||
+          (isCodeBlankQuestion(q) &&
+            Object.values(practice.blankAnswers[q.id] ?? {}).some((v) => v.trim().length > 0))
+        ) {
+          deckObjPending += 1;
+        }
       } else {
         deckSubjTotal += 1;
         if (freshRedo) continue;
@@ -858,7 +925,7 @@ export function MockExamBank({
         let correct = 0;
         const wrongIds: string[] = [];
         for (const q of qs) {
-          if (q.options.length > 0) {
+          if (isObjectiveGradable(q)) {
             const g = getGradeResult(q, practice);
             if (g !== 'ungraded') {
               attempted += 1;
@@ -917,7 +984,7 @@ export function MockExamBank({
   const deckWrongQuestions = useMemo(
     () =>
       activeQuestions.filter((q) => {
-        if (q.options.length > 0) return getGradeResult(q, practice) === 'wrong';
+        if (isObjectiveGradable(q)) return getGradeResult(q, practice) === 'wrong';
         return practice.selfRatings[q.id] === 'missed';
       }),
     [activeQuestions, practice],
@@ -1094,20 +1161,77 @@ export function MockExamBank({
     [onChangePractice],
   );
 
+  const handleChangeBlank = useCallback(
+    (blankId: string, value: string) => {
+      if (!currentQ || !currentQ.codeBlank) return;
+      const isSubmitted = !isFreshRedoSlot && Boolean(practice.submittedKeys[currentQ.id]);
+      if (isSubmitted) return;
+      onChangePractice((prev) => ({
+        ...prev,
+        blankAnswers: {
+          ...prev.blankAnswers,
+          [currentQ.id]: {
+            ...(isFreshRedoSlot ? {} : prev.blankAnswers[currentQ.id] ?? {}),
+            [blankId]: value,
+          },
+        },
+      }));
+    },
+    [currentQ, isFreshRedoSlot, practice.submittedKeys, onChangePractice],
+  );
+
+  const handleSubmitBlanks = useCallback(() => {
+    if (!currentQ || !currentQ.codeBlank) return;
+    if (isReviewRedoTab) {
+      setRetainedReviewIds((prev) => (prev.includes(currentQ.id) ? prev : [...prev, currentQ.id]));
+      setTabRedoAnswered((prev) => ({ ...prev, [currentQ.id]: true }));
+    }
+    const exercise = currentQ.codeBlank;
+    onChangePractice((prev) => {
+      const inputs = prev.blankAnswers[currentQ.id] ?? {};
+      const res = gradeCodeBlankExercise(exercise, inputs);
+      const srs = computeNextSrsDue(res.allCorrect ? 'correct' : 'wrong', prev.srsStreak[currentQ.id] ?? 0);
+      const hist = prev.attemptHistory[currentQ.id] ?? [];
+      return {
+        ...prev,
+        doneKeys: { ...prev.doneKeys, [currentQ.id]: true },
+        submittedKeys: { ...prev.submittedKeys, [currentQ.id]: true },
+        srsNextDue: { ...prev.srsNextDue, [currentQ.id]: srs.nextDue },
+        srsStreak: { ...prev.srsStreak, [currentQ.id]: srs.nextStreak },
+        attemptHistory: {
+          ...prev.attemptHistory,
+          [currentQ.id]: [
+            {
+              ts: Date.now(),
+              mode: quizRuleMode,
+              round: currentRound,
+              blankScore: { correct: res.correct, total: res.total },
+              isCorrect: res.allCorrect,
+            },
+            ...hist,
+          ].slice(0, 12),
+        },
+      };
+    });
+  }, [currentQ, isReviewRedoTab, onChangePractice, quizRuleMode, currentRound]);
+
   const handleResetCurrentQuestion = useCallback(() => {
     if (!currentQ) return;
     onChangePractice((prev) => {
       const nextSelected = { ...prev.selectedOptions };
+      const nextBlanks = { ...prev.blankAnswers };
       const nextSubmitted = { ...prev.submittedKeys };
       const nextRatings = { ...prev.selfRatings };
       const nextDone = { ...prev.doneKeys };
       delete nextSelected[currentQ.id];
+      delete nextBlanks[currentQ.id];
       delete nextSubmitted[currentQ.id];
       delete nextRatings[currentQ.id];
       delete nextDone[currentQ.id];
       return {
         ...prev,
         selectedOptions: nextSelected,
+        blankAnswers: nextBlanks,
         submittedKeys: nextSubmitted,
         selfRatings: nextRatings,
         doneKeys: nextDone,
@@ -1122,7 +1246,7 @@ export function MockExamBank({
         return next;
       });
     }
-    showToast('已重置该题作答状态并重新打乱选项');
+    showToast('已重置该题作答状态');
   }, [currentQ, onChangePractice, isReviewRedoTab, showToast]);
 
   const handleCaptureQuestionShot = useCallback(
@@ -1132,21 +1256,25 @@ export function MockExamBank({
       selectedOriginalKeys: string[],
       selfDraft: string,
       selfRating?: SelfRating,
+      blankInputs?: Record<string, string>,
     ) => {
       if (capturingShotId) return;
       setCapturingShotId(q.id);
       try {
+        const figureDataUrl = q.figureMedia ? grabRenderedFigureDataUrl(q.id) : null;
         const res = await captureAndCopyQuestionScreenshot({
           question: q,
           displayedOptions,
           selectedOriginalKeys,
+          blankInputs,
+          figureDataUrl,
           selfDraft,
           selfRating,
         });
         setCopiedShotId(q.id);
         window.setTimeout(() => setCopiedShotId((cur) => (cur === q.id ? null : cur)), 2000);
         if (res.mode === 'clipboard') {
-          showToast('已复制题目、选项与我的作答截图到剪贴板，可直接粘贴');
+          showToast('已复制题目与我的作答截图到剪贴板，不含答案解析，可直接粘贴');
         } else {
           showToast('当前环境限制写入剪贴板，已自动保存 PNG 图片文件');
         }
@@ -1163,11 +1291,13 @@ export function MockExamBank({
     (deckId: number, qids: string[]) => {
       onChangePractice((prev) => {
         const nextSelected = { ...prev.selectedOptions };
+        const nextBlanks = { ...prev.blankAnswers };
         const nextSubmitted = { ...prev.submittedKeys };
         const nextRatings = { ...prev.selfRatings };
         const nextDone = { ...prev.doneKeys };
         for (const id of qids) {
           delete nextSelected[id];
+          delete nextBlanks[id];
           delete nextSubmitted[id];
           delete nextRatings[id];
           delete nextDone[id];
@@ -1176,6 +1306,7 @@ export function MockExamBank({
         return {
           ...prev,
           selectedOptions: nextSelected,
+          blankAnswers: nextBlanks,
           submittedKeys: nextSubmitted,
           selfRatings: nextRatings,
           doneKeys: nextDone,
@@ -1207,7 +1338,35 @@ export function MockExamBank({
       const nextHist = { ...prev.attemptHistory };
 
       for (const q of activeQuestions) {
-        if (q.options.length > 0) {
+        if (isCodeBlankQuestion(q) && q.codeBlank) {
+          objTotal += 1;
+          const inputs = prev.blankAnswers[q.id] ?? {};
+          const res = gradeCodeBlankExercise(q.codeBlank, inputs);
+          if (res.filled > 0) {
+            nextSubmitted[q.id] = true;
+            nextDone[q.id] = true;
+          }
+          if (res.allCorrect) {
+            objCorrect += 1;
+          } else {
+            wrongIds.push(q.id);
+          }
+          if (res.filled > 0 && !prev.submittedKeys[q.id]) {
+            const srs = computeNextSrsDue(res.allCorrect ? 'correct' : 'wrong', prev.srsStreak[q.id] ?? 0);
+            nextSrsDue[q.id] = srs.nextDue;
+            nextSrsStreak[q.id] = srs.nextStreak;
+            nextHist[q.id] = [
+              {
+                ts: Date.now(),
+                mode: quizRuleMode,
+                round: currentRound,
+                blankScore: { correct: res.correct, total: res.total },
+                isCorrect: res.allCorrect,
+              },
+              ...(prev.attemptHistory[q.id] ?? []),
+            ].slice(0, 12);
+          }
+        } else if (q.options.length > 0) {
           objTotal += 1;
           const sel = prev.selectedOptions[q.id] ?? [];
           const ok = isExactMatch(sel, q.answerKeys);
@@ -1299,16 +1458,19 @@ export function MockExamBank({
       setShowAnswerMap({});
       onChangePractice((prev) => {
         const nextSelected = { ...prev.selectedOptions };
+        const nextBlanks = { ...prev.blankAnswers };
         const nextSubmitted = { ...prev.submittedKeys };
         const nextRatings = { ...prev.selfRatings };
         for (const id of valid) {
           delete nextSelected[id];
+          delete nextBlanks[id];
           delete nextSubmitted[id];
           delete nextRatings[id];
         }
         return {
           ...prev,
           selectedOptions: nextSelected,
+          blankAnswers: nextBlanks,
           submittedKeys: nextSubmitted,
           selfRatings: nextRatings,
         };
@@ -1340,7 +1502,7 @@ export function MockExamBank({
       (q) =>
         trackPaperIds.has(q.paperId) &&
         customSections.includes(q.sectionTag) &&
-        (!customOnlyMcq || q.options.length > 0),
+        (!customOnlyMcq || isObjectiveGradable(q)),
     );
     if (pool.length === 0) {
       showToast('当前筛选条件下没有匹配题目，请放宽专题或维度选择');
@@ -1641,13 +1803,18 @@ export function MockExamBank({
           {activeQuestions.map((q, idx) => {
             const isCurrent = idx === safeIndex;
             const freshRedo = isReviewRedoTab && !tabRedoAnswered[q.id];
-            const isMcq = q.options.length > 0;
+            const isObj = isObjectiveGradable(q);
             const grade = freshRedo ? 'ungraded' : getGradeResult(q, practice);
             const rating = freshRedo ? undefined : practice.selfRatings[q.id];
-            const hasPicked = !freshRedo && isMcq && (practice.selectedOptions[q.id]?.length ?? 0) > 0;
+            const hasPicked =
+              !freshRedo &&
+              isObj &&
+              ((practice.selectedOptions[q.id]?.length ?? 0) > 0 ||
+                (isCodeBlankQuestion(q) &&
+                  Object.values(practice.blankAnswers[q.id] ?? {}).some((v) => v.trim().length > 0)));
             const hasSubjDraft =
               !freshRedo &&
-              !isMcq &&
+              !isObj &&
               !rating &&
               Boolean(
                 practice.doneKeys[q.id] ||
@@ -2050,8 +2217,10 @@ export function MockExamBank({
         <div className="optics-subtab-bar" role="tablist" aria-label="刷题入口模式">
           {(
             [
-              ['paper', '按论文刷题', dataset.papers.length],
-              ['primary', '★ 初稿主论文', primaryQuestions.length],
+              ['paper', '按论文与模块', dataset.papers.length],
+              ['primary', '★ 新版主论文', primaryQuestions.length],
+              ['figures', '图表精解', figureQuestions.length],
+              ['code', '代码填空与仿真', codeQuestions.length],
               ['proofs', '定理证明专练', proofQuestions.length],
               ['custom', '自由组卷', null],
               ['srs', 'SRS 复习', srsDueQuestions.length],
@@ -2351,7 +2520,14 @@ export function MockExamBank({
                       <div className="optics-paper-card__top">
                         <span className="optics-paper-card__code mono">{paper.code}</span>
                         <span className="optics-paper-card__tag mono">
-                          第 {round} 轮 | {paper.mcqCount}选 {paper.openCount}答
+                          第 {round} 轮 |{' '}
+                          {[
+                            paper.mcqCount > 0 ? `${paper.mcqCount}选` : '',
+                            (paper.blankCount ?? 0) > 0 ? `${paper.blankCount}填` : '',
+                            paper.openCount > 0 ? `${paper.openCount}答` : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
                         </span>
                       </div>
                       <strong className="optics-paper-card__title">{paper.titleZh}</strong>
@@ -2383,7 +2559,7 @@ export function MockExamBank({
                 <span>自定义研究专题、论文板块与题量冲刺卷</span>
               </h3>
               <p className="exam100-panel__sub">
-                自由勾选 6 大文献专题与 6 类考纲维度，一键抽取可自动判分与追踪正确率的冲刺套卷。
+                自由勾选全部专题与板块维度，一键抽取含选择题与代码填空题在内的可自动判分冲刺套卷。
               </p>
             </div>
             <button type="button" className="btn btn--primary btn--sm" onClick={handleGenerateCustomQuiz}>
@@ -2399,7 +2575,7 @@ export function MockExamBank({
               aria-pressed={customTracks.length === allTrackNames.length}
               onClick={() => setCustomTracks([...allTrackNames])}
             >
-              全选 6 专题
+              全选 {allTrackNames.length} 专题
             </button>
             {dataset.summary.tracks.map((tr) => {
               const on = customTracks.includes(tr.name);
@@ -2429,7 +2605,7 @@ export function MockExamBank({
               aria-pressed={customSections.length === ALL_SECTIONS.length}
               onClick={() => setCustomSections([...ALL_SECTIONS])}
             >
-              全选 6 维度
+              全选 {ALL_SECTIONS.length} 维度
             </button>
             {ALL_SECTIONS.map((sec) => {
               const on = customSections.includes(sec);
@@ -2452,11 +2628,11 @@ export function MockExamBank({
           </ScrollStrip>
 
           <div className="custom-quiz-controls">
-            <ToggleSwitch
-              checked={customOnlyMcq}
-              onChange={setCustomOnlyMcq}
-              label="仅抽选择题 自动判分"
-            />
+              <ToggleSwitch
+                checked={customOnlyMcq}
+                onChange={setCustomOnlyMcq}
+                label="仅抽选择与代码填空 自动判分"
+              />
             <ToggleSwitch checked={customShuffle} onChange={setCustomShuffle} label="随机打乱题序" />
             <div className="btn-group">
               <span className="section-hint">题量：</span>
@@ -2485,6 +2661,7 @@ export function MockExamBank({
                   ['ALL', '全部题型'],
                   ['单选题', '单选题'],
                   ['多选题', '多选题'],
+                  ['代码填空题', '代码填空题'],
                   ['推导证明题', '推导证明题'],
                   ['综合解答题', '综合解答题'],
                 ] as Array<[TypeFilter, string]>
@@ -2848,12 +3025,17 @@ export function MockExamBank({
                               : practice.selectedOptions[currentQ.id] ?? [];
                           const draft = practice.selfDrafts[currentQ.id] ?? '';
                           const rating = isFreshRedoSlot ? undefined : practice.selfRatings[currentQ.id];
+                          const blanks =
+                            isFreshRedoSlot && Boolean(practice.submittedKeys[currentQ.id])
+                              ? {}
+                              : practice.blankAnswers[currentQ.id] ?? {};
                           void handleCaptureQuestionShot(
                             currentQ,
                             displayedOpts,
                             pickedOrigKeys,
                             draft,
                             rating,
+                            blanks,
                           );
                         }}
                       >
@@ -2930,6 +3112,21 @@ export function MockExamBank({
                       <RichMathMarkdown content={currentQ.title} inline />
                     </h3>
                     <RichMathMarkdown content={currentQ.stemMarkdown} />
+                    {currentQ.figureMedia && (
+                      <QuestionFigureCard
+                        questionId={currentQ.id}
+                        figure={currentQ.figureMedia}
+                        onOpenZoom={(docId, page, caption) =>
+                          onOpenDrawer({
+                            docId,
+                            page,
+                            initialMode: 'full',
+                            role: '初稿主论文',
+                            whyRelevant: caption,
+                          })
+                        }
+                      />
+                    )}
                   </div>
 
                   {/* Selectable Option Cards */}
@@ -3034,8 +3231,31 @@ export function MockExamBank({
                     );
                   })()}
 
+                  {/* Interactive Code Fill-in-the-Blank Card */}
+                  {isCodeBlankQuestion(currentQ) && currentQ.codeBlank && (
+                    <CodeBlankCard
+                      questionId={currentQ.id}
+                      exercise={currentQ.codeBlank}
+                      inputs={
+                        isFreshRedoSlot && Boolean(practice.submittedKeys[currentQ.id])
+                          ? {}
+                          : practice.blankAnswers[currentQ.id] ?? {}
+                      }
+                      submitted={isFreshRedoSlot ? false : Boolean(practice.submittedKeys[currentQ.id])}
+                      showAnswers={Boolean(showAnswerMap[currentQ.id])}
+                      isReviewRedo={isReviewRedoTab}
+                      onChangeBlank={handleChangeBlank}
+                      onSubmitBlanks={handleSubmitBlanks}
+                      onResetBlanks={handleResetCurrentQuestion}
+                      onPeekAnswers={() =>
+                        setShowAnswerMap((m) => ({ ...m, [currentQ.id]: !m[currentQ.id] }))
+                      }
+                      onOpenCodeFile={onOpenCodeFile}
+                    />
+                  )}
+
                   {/* Subjective / Derivation Proof Area */}
-                  {currentQ.options.length === 0 && (() => {
+                  {!isObjectiveGradable(currentQ) && (() => {
                     const subjRating = isFreshRedoSlot ? undefined : practice.selfRatings[currentQ.id];
                     const subjDraft = practice.selfDrafts[currentQ.id] ?? '';
                     const subjShowAns = Boolean(showAnswerMap[currentQ.id]);
@@ -3128,7 +3348,7 @@ export function MockExamBank({
                   {/* Revealed Answer & Explanation */}
                   {(Boolean(showAnswerMap[currentQ.id]) ||
                     (!isFreshRedoSlot &&
-                      currentQ.options.length > 0 &&
+                      isObjectiveGradable(currentQ) &&
                       Boolean(practice.submittedKeys[currentQ.id]))) && (() => {
                     const displayedAnswerMarkdown = currentShuffled?.isShuffled
                       ? remapShuffledAnswerMarkdown(currentQ.answerMarkdown, currentShuffled.origToDisplay)
@@ -3183,17 +3403,19 @@ export function MockExamBank({
                     );
                   })()}
 
-                  {/* Inline Highlighted Original PDF Screenshot & Verbatim Quote Archival Card */}
-                  {currentQ.provenance.length > 0 &&
+                  {/* Inline Highlighted Original PDF Screenshot & Code Provenance Archival Card */}
+                  {(currentQ.provenance.length > 0 || Boolean(currentQ.codeProvenance)) &&
                     (alwaysShowEvidence ||
                       Boolean(showAnswerMap[currentQ.id]) ||
                       (!isFreshRedoSlot &&
-                        currentQ.options.length > 0 &&
+                        isObjectiveGradable(currentQ) &&
                         Boolean(practice.submittedKeys[currentQ.id]))) && (
                       <QuestionEvidenceBlock
                         questionId={currentQ.id}
                         provenance={currentQ.provenance}
+                        codeProvenance={currentQ.codeProvenance}
                         onOpenProvenance={handleOpenAnchor}
+                        onOpenCodeFile={onOpenCodeFile}
                         onCopyTutorPrompt={() => void handleCopyTutorPrompt()}
                         onNextQuestion={
                           safeIndex < activeQuestions.length - 1
@@ -3203,11 +3425,11 @@ export function MockExamBank({
                       />
                     )}
 
-                  {currentQ.provenance.length > 0 &&
+                  {(currentQ.provenance.length > 0 || Boolean(currentQ.codeProvenance)) &&
                     !alwaysShowEvidence &&
                     !showAnswerMap[currentQ.id] &&
                     !(!isFreshRedoSlot &&
-                      currentQ.options.length > 0 &&
+                      isObjectiveGradable(currentQ) &&
                       Boolean(practice.submittedKeys[currentQ.id])) && (
                       <div className="evidence-collapsed">
                         <span>
@@ -3263,6 +3485,17 @@ export function MockExamBank({
                                   >
                                     {currentShuffled?.isShuffled ? '原题选' : '选'} {h.selected.join('')} |{' '}
                                     {h.isCorrect ? '✓' : '✕'}
+                                  </span>
+                                )}
+                                {h.blankScore && (
+                                  <span
+                                    className={
+                                      h.isCorrect
+                                        ? 'badge badge--xs badge--success'
+                                        : 'badge badge--xs badge--error'
+                                    }
+                                  >
+                                    填空 {h.blankScore.correct}/{h.blankScore.total} | {h.isCorrect ? '✓' : '✕'}
                                   </span>
                                 )}
                                 {h.selfRating && (
@@ -3582,6 +3815,7 @@ export function MockExamBank({
                               practice.selectedOptions[q.id] ?? [],
                               practice.selfDrafts[q.id] ?? '',
                               practice.selfRatings[q.id],
+                              practice.blankAnswers[q.id] ?? {},
                             )
                           }
                         >
@@ -3648,11 +3882,13 @@ export function MockExamBank({
                       </div>
                     )}
 
-                    {evOpen && q.provenance.length > 0 && (
+                    {evOpen && (q.provenance.length > 0 || Boolean(q.codeProvenance)) && (
                       <QuestionEvidenceBlock
                         questionId={q.id}
                         provenance={q.provenance}
+                        codeProvenance={q.codeProvenance}
                         onOpenProvenance={handleOpenAnchor}
+                        onOpenCodeFile={onOpenCodeFile}
                       />
                     )}
                   </article>

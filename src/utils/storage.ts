@@ -36,6 +36,7 @@ export function createEmptyPracticeState(): PracticeState {
     doneKeys: {},
     bookmarkedKeys: {},
     selectedOptions: {},
+    blankAnswers: {},
     submittedKeys: {},
     selfNotes: {},
     selfDrafts: {},
@@ -57,6 +58,7 @@ export function loadPracticeState(): PracticeState {
     return {
       ...createEmptyPracticeState(),
       ...parsed,
+      blankAnswers: parsed.blankAnswers ?? {},
       paperRounds: parsed.paperRounds ?? {},
       resumeState: parsed.resumeState ?? null,
     };

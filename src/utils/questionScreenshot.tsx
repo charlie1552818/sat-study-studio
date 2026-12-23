@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { domToBlob } from 'modern-screenshot';
 import type { QuestionOption, SelfRating, StudyQuestion } from '../types/study';
+import { getExerciseBlanks } from './codeBlankGrader';
 import { RichMathMarkdown } from '../components/RichMathMarkdown';
 
 export interface DisplayedOptionItem {
@@ -13,6 +14,8 @@ export interface QuestionShotPayload {
   question: StudyQuestion;
   displayedOptions: DisplayedOptionItem[];
   selectedOriginalKeys: string[];
+  blankInputs?: Record<string, string>;
+  figureDataUrl?: string | null;
   selfDraft: string;
   selfRating?: SelfRating;
 }
@@ -29,11 +32,27 @@ const RATING_TEXT: Record<SelfRating, string> = {
 };
 
 function QuestionScreenshotSheet({ payload }: { payload: QuestionShotPayload }) {
-  const { question, displayedOptions, selectedOriginalKeys, selfDraft, selfRating } = payload;
+  const {
+    question,
+    displayedOptions,
+    selectedOriginalKeys,
+    blankInputs,
+    figureDataUrl,
+    selfDraft,
+    selfRating,
+  } = payload;
   const isMcq = displayedOptions.length > 0;
+  const isCodeBlank = question.type === '代码填空题' && Boolean(question.codeBlank);
   const pickedDisplayKeys = displayedOptions
     .filter((o) => selectedOriginalKeys.includes(o.originalKey))
     .map((o) => o.displayKey);
+
+  const blankSlots = question.codeBlank ? getExerciseBlanks(question.codeBlank) : [];
+  const filledBlanksCount = blankSlots.filter(
+    (s) => (blankInputs?.[s.id] ?? '').trim().length > 0,
+  ).length;
+
+  let blankSeq = 0;
 
   return (
     <div className="q-shot-frame">
@@ -54,6 +73,16 @@ function QuestionScreenshotSheet({ payload }: { payload: QuestionShotPayload }) 
             <RichMathMarkdown content={question.title} inline />
           </h3>
           <RichMathMarkdown content={question.stemMarkdown} />
+          {figureDataUrl && question.figureMedia && (
+            <div className="q-shot-figure-box">
+              <div className="q-shot-figure-box__label">{question.figureMedia.figureLabel}</div>
+              <img
+                src={figureDataUrl}
+                alt={question.figureMedia.figureLabel}
+                className="q-shot-figure-box__img"
+              />
+            </div>
+          )}
         </div>
 
         {isMcq ? (
@@ -72,6 +101,44 @@ function QuestionScreenshotSheet({ payload }: { payload: QuestionShotPayload }) 
                 </div>
               );
             })}
+          </div>
+        ) : isCodeBlank && question.codeBlank ? (
+          <div className="ft-blank-card q-shot-blank-card">
+            <div className="ft-blank-card__head">
+              <div className="ft-blank-card__title-wrap">
+                <span className="ft-blank-card__lang">
+                  {question.codeBlank.language === 'r' ? 'R 代码填空' : 'MATLAB 代码填空'}
+                </span>
+                <span className="badge badge--ink mono">{question.codeBlank.filePath}</span>
+                <span className="badge mono">{question.codeBlank.lineRange}</span>
+              </div>
+              <span className="badge num">
+                我的作答：已填 {filledBlanksCount}/{blankSlots.length} 空
+              </span>
+            </div>
+            <pre className="ft-blank-code">
+              <code>
+                {question.codeBlank.segments.map((seg, idx) => {
+                  if (!seg.blank) {
+                    return <span key={`shot-seg-${idx}`}>{seg.code}</span>;
+                  }
+                  blankSeq += 1;
+                  const seq = blankSeq;
+                  const userVal = (blankInputs?.[seg.blank.id] ?? '').trim();
+                  return (
+                    <span
+                      key={`shot-b-${seg.blank.id}`}
+                      className={userVal ? 'ft-blank-slot ft-blank-slot--filled' : 'ft-blank-slot'}
+                    >
+                      <span className="ft-blank-slot__idx">空{seq}</span>
+                      <span className={userVal ? 'ft-blank-slot__ans' : 'ft-blank-slot__hint'}>
+                        {userVal || seg.blank.label}
+                      </span>
+                    </span>
+                  );
+                })}
+              </code>
+            </pre>
           </div>
         ) : (
           <div className="q-shot-answer-box">
@@ -105,11 +172,15 @@ function QuestionScreenshotSheet({ payload }: { payload: QuestionShotPayload }) 
               ? pickedDisplayKeys.length > 0
                 ? `我的作答：已选 ${pickedDisplayKeys.join('、')}`
                 : '我的作答：未作答'
-              : selfDraft.trim()
-                ? selfRating
-                  ? `我的作答：已作答 | ${RATING_TEXT[selfRating]}`
-                  : '我的作答：已作答'
-                : '我的作答：未作答'}
+              : isCodeBlank
+                ? filledBlanksCount > 0
+                  ? `我的作答：已填 ${filledBlanksCount}/${blankSlots.length} 空`
+                  : '我的作答：未填写填空'
+                : selfDraft.trim()
+                  ? selfRating
+                    ? `我的作答：已作答 | ${RATING_TEXT[selfRating]}`
+                    : '我的作答：已作答'
+                  : '我的作答：未作答'}
           </span>
         </footer>
       </div>
@@ -129,6 +200,18 @@ export function buildDisplayedOptionsFallback(options: QuestionOption[]): Displa
     originalKey: o.key,
     text: o.text,
   }));
+}
+
+/** Grabs an already-rendered figure canvas from the live DOM if visible on screen. */
+export function grabRenderedFigureDataUrl(questionId: string): string | null {
+  try {
+    const host = document.querySelector(`[data-figure-question-id="${questionId}"]`);
+    const canvas = host?.querySelector('canvas') as HTMLCanvasElement | null;
+    if (!canvas || canvas.width < 10 || canvas.height < 10) return null;
+    return canvas.toDataURL('image/png');
+  } catch {
+    return null;
+  }
 }
 
 async function renderPayloadToPngBlob(payload: QuestionShotPayload): Promise<Blob> {
@@ -189,8 +272,9 @@ function triggerPngDownload(blob: Blob, filename: string) {
 }
 
 /**
- * Renders the question stem, options, and user's answer (strictly excluding explanation
- * and provenance) to a 2x Retina PNG and writes it directly to the system clipboard.
+ * Renders the question stem, embedded figure (if present), options or user's filled code blanks
+ * (strictly excluding official answers, explanations, and provenance) to a 2x Retina PNG
+ * and writes it directly to the system clipboard.
  */
 export async function captureAndCopyQuestionScreenshot(
   payload: QuestionShotPayload,

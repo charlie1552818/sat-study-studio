@@ -1,4 +1,9 @@
-export type QuestionType = '单选题' | '多选题' | '推导证明题' | '综合解答题';
+export type QuestionType =
+  | '单选题'
+  | '多选题'
+  | '代码填空题'
+  | '推导证明题'
+  | '综合解答题';
 
 export type SectionTag =
   | '引言与动机'
@@ -6,6 +11,8 @@ export type SectionTag =
   | '核心方法与算法'
   | '定理与严格证明'
   | '仿真与对比实验'
+  | '图表曲线精解'
+  | '仿真与绘图代码'
   | '结论局限与延伸';
 
 export type ProvenanceRole = '初稿主论文' | '核心参考文献';
@@ -31,6 +38,48 @@ export interface ProvenanceAnchor {
   matchMethod?: string;
 }
 
+export interface FigureMedia {
+  docId: string;
+  page: number;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  figureLabel: string;
+  caption: string;
+}
+
+export interface CodeBlankSlot {
+  id: string;
+  label: string;
+  answer: string;
+  acceptedAnswers?: string[];
+  hint?: string;
+  explain: string;
+}
+
+export interface CodeBlankSegment {
+  code?: string;
+  blank?: CodeBlankSlot;
+}
+
+export interface CodeBlankExercise {
+  language: 'matlab' | 'r';
+  filePath: string;
+  lineRange: string;
+  caption: string;
+  segments: CodeBlankSegment[];
+}
+
+export interface CodeProvenance {
+  filePath: string;
+  language: 'matlab' | 'r';
+  lineStart: number;
+  lineEnd: number;
+  snippet: string;
+  whyRelevant: string;
+}
+
 export interface QuestionOption {
   key: string;
   text: string;
@@ -51,6 +100,9 @@ export interface StudyQuestion {
   answerKeys: string[];
   answerMarkdown: string;
   provenance: ProvenanceAnchor[];
+  figureMedia?: FigureMedia;
+  codeBlank?: CodeBlankExercise;
+  codeProvenance?: CodeProvenance;
 }
 
 export interface PaperProofNode {
@@ -76,6 +128,7 @@ export interface StudyPaper {
   proofOutline: PaperProofNode[];
   questionCount: number;
   mcqCount: number;
+  blankCount?: number;
   openCount: number;
   sectionCounts: Record<string, number>;
   questionIds: string[];
@@ -109,11 +162,29 @@ export interface StudyDataset {
     totalProvenanceLinks: number;
     highlightedLinks: number;
     uniqueDocsCited: number;
+    codeFilesCovered?: number;
+    figuresCovered?: number;
     tracks: Array<{ name: string; count: number }>;
   };
   papers: StudyPaper[];
   proofChains: ProofChain[];
   questions: StudyQuestion[];
+}
+
+export interface CodeArchiveFile {
+  path: string;
+  language: 'matlab' | 'r' | 'markdown' | 'csv';
+  group: string;
+  lines: number;
+  bytes: number;
+  summary: string;
+  content: string;
+}
+
+export interface CodeArchiveBundle {
+  generatedAt: string;
+  totalFiles: number;
+  files: CodeArchiveFile[];
 }
 
 export type SelfRating = 'mastered' | 'fuzzy' | 'missed';
@@ -123,6 +194,7 @@ export interface AttemptRecord {
   mode: 'instant' | 'exam';
   round?: number;
   selected?: string[];
+  blankScore?: { correct: number; total: number };
   isCorrect?: boolean;
   selfRating?: SelfRating;
 }
@@ -155,6 +227,7 @@ export interface PracticeState {
   doneKeys: Record<string, boolean>;
   bookmarkedKeys: Record<string, boolean>;
   selectedOptions: Record<string, string[]>;
+  blankAnswers: Record<string, Record<string, string>>;
   submittedKeys: Record<string, boolean>;
   selfNotes: Record<string, string>;
   selfDrafts: Record<string, string>;

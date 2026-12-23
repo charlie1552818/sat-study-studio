@@ -78,10 +78,10 @@ export function PasswordGate({ theme, onToggleTheme, onUnlocked }: PasswordGateP
             </span>
             <div>
               <h1 id="gate-title" className="gate-card__title">
-                输入访问密码解锁 47 篇论文题库与原文高亮截图
+                输入访问密码解锁新版主论文、全图表、代码填空与 49 篇文献题库
               </h1>
               <p className="gate-card__desc">
-                站内收录多卫星容错编队控制初稿与 46 篇本地参考文献，全部 PDF 均经 AES-256-GCM 加密，验证通过后在浏览器本地内存中解密并绘制原文高亮切片。
+                站内收录重写后的中英文主论文、5 张高清矢量图、33 个 MATLAB 与 R 仿真绘图源码及 49 篇本地参考文献，全部 PDF 与代码归档均经 AES-256-GCM 加密，验证通过后在浏览器本地内存中即时解密。
               </p>
             </div>
           </div>

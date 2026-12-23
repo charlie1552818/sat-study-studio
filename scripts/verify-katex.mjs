@@ -26,6 +26,12 @@ for (const doc of catalog) {
   }
 }
 
+const codeBundleEnc = path.join(root, 'public', 'docs-enc', 'code-bundle.json.enc');
+if (!fs.existsSync(codeBundleEnc)) {
+  console.error('MISSING ENC CODE BUNDLE:', codeBundleEnc);
+  missingFiles++;
+}
+
 for (const q of dataset.questions) {
   const texts = [
     q.title,
@@ -34,7 +40,20 @@ for (const q of dataset.questions) {
     ...q.options.map((o) => o.text),
     ...q.provenance.map((p) => p.whyRelevant),
   ];
+  if (q.figureMedia?.caption) texts.push(q.figureMedia.caption);
+  if (q.codeProvenance?.whyRelevant) texts.push(q.codeProvenance.whyRelevant);
+  if (q.codeBlank) {
+    if (q.codeBlank.caption) texts.push(q.codeBlank.caption);
+    for (const seg of q.codeBlank.segments || []) {
+      if (seg.blank) {
+        if (seg.blank.hint) texts.push(seg.blank.hint);
+        if (seg.blank.explain) texts.push(seg.blank.explain);
+      }
+    }
+  }
+
   for (const t of texts) {
+    if (!t) continue;
     const re = /\$\$([\s\S]*?)\$\$|\$([^$\n]+?)\$/g;
     let match;
     while ((match = re.exec(t)) !== null) {
@@ -49,6 +68,15 @@ for (const q of dataset.questions) {
       }
     }
   }
+
+  if (q.figureMedia) {
+    const fdoc = byId[q.figureMedia.docId];
+    if (!fdoc) {
+      console.error('UNKNOWN FIGURE DOC:', q.id, q.figureMedia.docId);
+      missingFiles++;
+    }
+  }
+
   for (const p of q.provenance) {
     const doc = byId[p.docId];
     if (!doc) {

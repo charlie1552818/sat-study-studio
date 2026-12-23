@@ -36,11 +36,58 @@ function QuestionScreenshotSheet({ payload }: { payload: QuestionShotPayload }) 
     .map((o) => o.displayKey);
 
   return (
-    <div className="q-shot-sheet">
-      <header className="q-shot-sheet__head">
-        <div className="q-shot-sheet__brand">
-          <span className="brand__mark q-shot-sheet__mark" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+    <div className="q-shot-frame">
+      <div className="q-shot-sheet">
+        <header className="q-shot-sheet__head">
+          <div className="badge-row">
+            <span className="badge badge--ink mono">{question.id}</span>
+            <span className="badge badge--accent">{question.paperCode}</span>
+            <span className="badge">{question.type}</span>
+            <span className="badge badge--textbook">{question.sectionTag}</span>
+            {question.proofNode && <span className="badge">{question.proofNode}</span>}
+            <span className="badge">{question.difficulty}</span>
+          </div>
+        </header>
+
+        <div className="role-card role-card--question q-shot-sheet__stem">
+          <h3 className="quiz-stem-title">
+            <RichMathMarkdown content={question.title} inline />
+          </h3>
+          <RichMathMarkdown content={question.stemMarkdown} />
+        </div>
+
+        {isMcq ? (
+          <div className="option-list q-shot-sheet__opts">
+            {displayedOptions.map((opt) => {
+              const picked = selectedOriginalKeys.includes(opt.originalKey);
+              return (
+                <div
+                  key={`${opt.originalKey}-${opt.displayKey}`}
+                  className={picked ? 'option-card option-card--selected' : 'option-card'}
+                >
+                  <span className="option-card__bubble">{opt.displayKey}</span>
+                  <span className="option-card__text">
+                    <RichMathMarkdown content={opt.text} inline />
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="q-shot-answer-box">
+            <div className="q-shot-answer-box__head">
+              <span className="q-shot-answer-box__title">我的作答</span>
+              {selfRating && <span className="badge badge--accent">{RATING_TEXT[selfRating]}</span>}
+            </div>
+            <div className={selfDraft.trim() ? 'q-shot-draft-body' : 'q-shot-draft-empty'}>
+              {selfDraft.trim() ? selfDraft : '暂未填写作答内容'}
+            </div>
+          </div>
+        )}
+
+        <footer className="q-shot-sheet__foot">
+          <span className="q-shot-sheet__foot-brand">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <rect x="2.2" y="4.5" width="4.4" height="4.4" stroke="currentColor" strokeWidth="1.9" />
               <rect x="9.1" y="3.5" width="5.8" height="6.4" fill="currentColor" />
               <rect x="17.4" y="4.5" width="4.4" height="4.4" stroke="currentColor" strokeWidth="1.9" />
@@ -49,69 +96,23 @@ function QuestionScreenshotSheet({ payload }: { payload: QuestionShotPayload }) 
               <path d="M8.5 16.4a4.6 4.6 0 0 0 7 0" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
               <path d="M5.6 19.2a8.4 8.4 0 0 0 12.8 0" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
             </svg>
-          </span>
-          <strong className="q-shot-sheet__app">卫星通信</strong>
-          <span className="badge badge--ink mono">{question.id}</span>
-          <span className="badge badge--accent">{question.paperCode}</span>
-          <span className="badge">{question.type}</span>
-          <span className="badge badge--textbook">{question.sectionTag}</span>
-          {question.proofNode && <span className="badge">{question.proofNode}</span>}
-        </div>
-        <span className="q-shot-sheet__tag mono">题目与作答</span>
-      </header>
-
-      <div className="role-card role-card--question q-shot-sheet__stem">
-        <h3 className="quiz-stem-title">
-          <RichMathMarkdown content={question.title} inline />
-        </h3>
-        <RichMathMarkdown content={question.stemMarkdown} />
-      </div>
-
-      {isMcq && (
-        <div className="option-list q-shot-sheet__opts">
-          {displayedOptions.map((opt) => {
-            const picked = selectedOriginalKeys.includes(opt.originalKey);
-            return (
-              <div
-                key={`${opt.originalKey}-${opt.displayKey}`}
-                className={picked ? 'option-card option-card--selected' : 'option-card'}
-              >
-                <span className="option-card__bubble">{opt.displayKey}</span>
-                <span className="option-card__text">
-                  <RichMathMarkdown content={opt.text} inline />
-                </span>
-                {picked && <span className="badge badge--ink q-shot-picked-tag">已选</span>}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="q-shot-answer-box">
-        <div className="q-shot-answer-box__head">
-          <span className="q-shot-answer-box__title">我的作答</span>
-          {isMcq ? (
-            <span className={pickedDisplayKeys.length > 0 ? 'badge badge--ink mono' : 'badge'}>
-              {pickedDisplayKeys.length > 0
-                ? `已选：${pickedDisplayKeys.join('、')}`
-                : '尚未选择选项'}
+            <span>
+              卫星通信 | <span className="mono">{question.id}</span>
             </span>
-          ) : (
-            selfRating && <span className="badge badge--accent">{RATING_TEXT[selfRating]}</span>
-          )}
-        </div>
-
-        {!isMcq && (
-          <div className={selfDraft.trim() ? 'q-shot-draft-body' : 'q-shot-draft-empty'}>
-            {selfDraft.trim() ? selfDraft : '暂未填写作答内容'}
-          </div>
-        )}
+          </span>
+          <span className="q-shot-sheet__foot-ans">
+            {isMcq
+              ? pickedDisplayKeys.length > 0
+                ? `我的作答：已选 ${pickedDisplayKeys.join('、')}`
+                : '我的作答：未作答'
+              : selfDraft.trim()
+                ? selfRating
+                  ? `我的作答：已作答 | ${RATING_TEXT[selfRating]}`
+                  : '我的作答：已作答'
+                : '我的作答：未作答'}
+          </span>
+        </footer>
       </div>
-
-      <footer className="q-shot-sheet__foot mono">
-        <span>卫星通信全文献题库</span>
-        <span>仅截取题目、选项与个人作答，不含答案解析</span>
-      </footer>
     </div>
   );
 }
@@ -146,18 +147,18 @@ async function renderPayloadToPngBlob(payload: QuestionShotPayload): Promise<Blo
     }
     await nextFrame();
 
-    const sheetEl = mount.firstElementChild as HTMLElement | null;
-    if (!sheetEl) {
+    const frameEl = mount.firstElementChild as HTMLElement | null;
+    if (!frameEl) {
       throw new Error('截图容器渲染失败');
     }
 
     const rootStyles = window.getComputedStyle(document.documentElement);
-    const bg = rootStyles.getPropertyValue('--color-surface').trim() || '#FAF6EC';
+    const canvasBg = rootStyles.getPropertyValue('--color-canvas').trim() || '#ECE4D2';
 
-    const blob = await domToBlob(sheetEl, {
+    const blob = await domToBlob(frameEl, {
       scale: 2,
       type: 'image/png',
-      backgroundColor: bg,
+      backgroundColor: canvasBg,
       filter: (node) => {
         if (node instanceof HTMLElement && node.classList.contains('katex-mathml')) {
           return false;
@@ -190,8 +191,6 @@ function triggerPngDownload(blob: Blob, filename: string) {
 /**
  * Renders the question stem, options, and user's answer (strictly excluding explanation
  * and provenance) to a 2x Retina PNG and writes it directly to the system clipboard.
- * Passes the Promise<Blob> synchronously inside the click gesture so Safari/Chrome keep
- * user activation alive; falls back cleanly to resolved-blob write or PNG download.
  */
 export async function captureAndCopyQuestionScreenshot(
   payload: QuestionShotPayload,
@@ -206,21 +205,19 @@ export async function captureAndCopyQuestionScreenshot(
     typeof ClipboardItem !== 'undefined';
 
   if (hasClipboardWrite) {
-    // Path 1: Pass Promise<Blob> synchronously inside the user-activation tick
     try {
       const item = new ClipboardItem({ 'image/png': blobPromise });
       await clipboard.write([item]);
       const resolved = await blobPromise;
       return { mode: 'clipboard', sizeBytes: resolved.size };
     } catch {
-      // Path 2: Retry with already-resolved Blob for browsers without Promise ClipboardItem support
       try {
         const resolved = await blobPromise;
         const item = new ClipboardItem({ 'image/png': resolved });
         await clipboard.write([item]);
         return { mode: 'clipboard', sizeBytes: resolved.size };
       } catch {
-        // Fall through to PNG file download fallback
+        // Fall through to download fallback
       }
     }
   }

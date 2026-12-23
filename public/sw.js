@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'sat-study-shell-v4';
+const SHELL_CACHE = 'sat-study-shell-v5';
 const SHELL_URLS = ['./', './index.html', './manifest.webmanifest', './favicon.svg'];
 
 self.addEventListener('install', (event) => {

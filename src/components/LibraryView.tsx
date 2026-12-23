@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -54,10 +54,12 @@ export function LibraryView({ initialCodeFile, onClearInitialCodeFile }: Library
   const [codeBundle, setCodeBundle] = useState<CodeArchiveBundle | null>(null);
   const [codeLoading, setCodeLoading] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
+  const [codeReloadTick, setCodeReloadTick] = useState(0);
   const [codeGroup, setCodeGroup] = useState<string>('ALL');
   const [codeQuery, setCodeQuery] = useState('');
   const [activeCodePath, setActiveCodePath] = useState<string>('run_all.m');
   const [copiedCode, setCopiedCode] = useState(false);
+  const codeFetchingRef = useRef(false);
 
   useEffect(() => {
     if (initialCodeFile) {
@@ -68,18 +70,21 @@ export function LibraryView({ initialCodeFile, onClearInitialCodeFile }: Library
   }, [initialCodeFile, onClearInitialCodeFile]);
 
   useEffect(() => {
-    if (libMode !== 'code' || codeBundle || codeLoading) return;
+    if (libMode !== 'code' || codeBundle || codeFetchingRef.current) return;
     let cancelled = false;
+    codeFetchingRef.current = true;
     setCodeLoading(true);
     setCodeError(null);
     fetchAndDecryptJson<CodeArchiveBundle>(CODE_BUNDLE_URL)
       .then((b) => {
+        codeFetchingRef.current = false;
         if (!cancelled) {
           setCodeBundle(b);
           setCodeLoading(false);
         }
       })
       .catch((err) => {
+        codeFetchingRef.current = false;
         if (!cancelled) {
           setCodeError(err instanceof Error ? err.message : '加密代码包解密失败');
           setCodeLoading(false);
@@ -87,8 +92,9 @@ export function LibraryView({ initialCodeFile, onClearInitialCodeFile }: Library
       });
     return () => {
       cancelled = true;
+      codeFetchingRef.current = false;
     };
-  }, [libMode, codeBundle, codeLoading]);
+  }, [libMode, codeBundle, codeReloadTick]);
 
   const tracks = useMemo(() => {
     const map = new Map<string, number>();
@@ -442,7 +448,18 @@ export function LibraryView({ initialCodeFile, onClearInitialCodeFile }: Library
 
             <div className="lib-list">
               {codeLoading && <div className="clip-loading__label mono">正在本地解密代码归档包…</div>}
-              {codeError && <div className="pdf-error-title">{codeError}</div>}
+              {codeError && (
+                <div className="pdf-error-box">
+                  <div className="pdf-error-title">{codeError}</div>
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--sm"
+                    onClick={() => setCodeReloadTick((t) => t + 1)}
+                  >
+                    重试解密
+                  </button>
+                </div>
+              )}
               {groupedCodeFiles.map(([grp, files]) => (
                 <div key={grp} className="lib-group">
                   <div className="lib-group__title">

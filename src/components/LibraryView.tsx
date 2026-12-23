@@ -22,7 +22,11 @@ interface LibraryViewProps {
   onClearInitialCodeFile?: () => void;
 }
 
-const CODE_BUNDLE_URL = './docs-enc/code-bundle.json.enc';
+const CODE_BUNDLE_URL = './docs-enc/code-bundle.json.enc?v=2';
+
+function normCodePath(p: string): string {
+  return p.replace(/\\/g, '/').replace(/^CODE\//i, '').trim();
+}
 
 function downloadPlainText(filename: string, content: string) {
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
@@ -57,14 +61,16 @@ export function LibraryView({ initialCodeFile, onClearInitialCodeFile }: Library
   const [codeReloadTick, setCodeReloadTick] = useState(0);
   const [codeGroup, setCodeGroup] = useState<string>('ALL');
   const [codeQuery, setCodeQuery] = useState('');
-  const [activeCodePath, setActiveCodePath] = useState<string>('run_all.m');
+  const [activeCodePath, setActiveCodePath] = useState<string>(() =>
+    initialCodeFile ? normCodePath(initialCodeFile) : 'run_all.m',
+  );
   const [copiedCode, setCopiedCode] = useState(false);
   const codeFetchingRef = useRef(false);
 
   useEffect(() => {
     if (initialCodeFile) {
       setLibMode('code');
-      setActiveCodePath(initialCodeFile);
+      setActiveCodePath(normCodePath(initialCodeFile));
       onClearInitialCodeFile?.();
     }
   }, [initialCodeFile, onClearInitialCodeFile]);
@@ -159,8 +165,9 @@ export function LibraryView({ initialCodeFile, onClearInitialCodeFile }: Library
 
   const activeCodeFile = useMemo(() => {
     if (!codeBundle || codeBundle.files.length === 0) return null;
+    const target = normCodePath(activeCodePath);
     return (
-      codeBundle.files.find((f) => f.path === activeCodePath) ??
+      codeBundle.files.find((f) => normCodePath(f.path) === target) ??
       codeBundle.files[0]
     );
   }, [codeBundle, activeCodePath]);
